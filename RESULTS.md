@@ -39,7 +39,8 @@ tag (`TestWriterRoundTrip`: idempotent migrate, COPY of all five row types
 including `uuid` and `text[]`, read back through the API queries;
 `TestPersistAtLeastOnce`: a failed batch is not acked and is redelivered) —
 both pass against the compose stack, three runs each — and by the end-to-end
-run below.
+run below. The unit suite (`go vet`, `go test ./...`) also passes on the
+MacBook (Go 1.27.1, darwin/arm64).
 
 ## 3. End-to-end: the scripted crash
 
@@ -65,6 +66,11 @@ After the first minute: 11,388 raw = 11,388 clean ticks, 2,566 window rows,
 4 alerts, 380 latency roll-ups, 28 instruments, 4 venues. Over the whole
 ~21-minute session: 149,180 clean ticks, 14 alerts (all `simulator`), 0
 rejects, 0 back-pressure drops, 0 `ts_quality` degraded rows.
+
+Re-check at 01:50 IST after the final code changes: image rebuilt, all
+services healthy (ingest, alert-api, simulator, Grafana health 200), invalid
+API input → 400; tables at 184,985 raw / 184,956 clean ticks, 40,942 window
+rows, 14 alerts, 6,363 latency roll-ups, 28 instruments, 4 venues.
 
 ## 4. Latency (live stack, single mode)
 
@@ -150,8 +156,11 @@ depends on goroutine scheduling in the coalescing step.
 ## 8. Reports
 
 All 8 dashboards provision automatically. A script ran every panel query
-(40) through Grafana's `/api/ds/query`: 40 OK, 0 errors. Screenshots of R1, R2,
-R3, R5, R7 and R8 from the verified run are in `docs/screenshots/`. R8 uses the
+(40) through Grafana's `/api/ds/query`: 40 OK, 0 errors. Screenshots of all eight
+(R1–R8) from the verified run are in `docs/screenshots/`. R4 and R6 show two
+short throughput dips and a second NVDA crash at ≈ 01:44 IST: those are the
+scale-out test (switching ingest processes restarted the simulator, whose
+60 s scripted crash then fired again). R8 uses the
 OpenStreetMap tile server (the Grafana default Carto basemap asked for an API key).
 
 ## 9. Known limitations and deviations
