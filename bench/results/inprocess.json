@@ -1,0 +1,76 @@
+[
+  {
+    "scenario": "rules",
+    "params": {
+      "rules": 3,
+      "symbols": 100,
+      "ticks": 2000000
+    },
+    "metrics": {
+      "ns_per_tick": 285,
+      "ticks_per_sec_one_core": 3499541
+    },
+    "env": {
+      "cpus": 8,
+      "go": "go1.27.3",
+      "goarch": "amd64",
+      "goos": "linux"
+    }
+  },
+  {
+    "scenario": "scale",
+    "params": {
+      "ingress_cap": 10000,
+      "seconds": 10,
+      "symbols": 2000,
+      "target_ticks_per_sec": 10000,
+      "ticks_per_symbol_per_sec": 5,
+      "workers": 8
+    },
+    "metrics": {
+      "achieved_ticks_per_sec": 9948,
+      "alerts": 0,
+      "drops_backpressure": 0,
+      "p50_ms_median_second": 0.457,
+      "p95_ms_median_second": 0.659,
+      "p95_ms_worst_second": 0.748,
+      "seconds_measured": 10,
+      "ticks_processed": 99483,
+      "ticks_sent": 99483,
+      "window_rows": 19259
+    },
+    "env": {
+      "cpus": 8,
+      "go": "go1.27.3",
+      "goarch": "amd64",
+      "goos": "linux"
+    }
+  },
+  {
+    "scenario": "herd",
+    "params": {
+      "burst_ticks": 50000,
+      "frame_trades": 500,
+      "replayed_ticks": 10000,
+      "symbols": 2000
+    },
+    "metrics": {
+      "burst_ticks_per_sec": 1732581,
+      "control_duplicates_caught": 20092,
+      "control_paced_drops": 0,
+      "control_passed_through": 0,
+      "control_replayed": 20092,
+      "drain_ms": 28,
+      "drops_backpressure_coalesced": 26747,
+      "p95_ms_worst_second": 27.072,
+      "replay_duplicates_caught": 1000,
+      "replay_passed_through": 9000
+    },
+    "env": {
+      "cpus": 8,
+      "go": "go1.27.3",
+      "goarch": "amd64",
+      "goos": "linux"
+    }
+  }
+]

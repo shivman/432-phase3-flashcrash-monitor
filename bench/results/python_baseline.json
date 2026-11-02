@@ -1,0 +1,1 @@
+{"scenario": "python_pct_drop", "params": {"ticks": 2000000, "symbols": 100, "rules": 1}, "metrics": {"ns_per_tick": 334, "ticks_per_sec_one_core": 2991400, "threshold_hits": 34336}, "env": {"python": "3.13.5", "machine": "x86_64"}}

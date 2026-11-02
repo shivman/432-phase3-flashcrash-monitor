@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Service
+metadata: {name: timescaledb, namespace: flashcrash}
+spec:
+  clusterIP: None
+  selector: {app: timescaledb}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: timescaledb, namespace: flashcrash}
+spec:
+  serviceName: timescaledb
+  replicas: 1
+  selector: {matchLabels: {app: timescaledb}}
+  template:
+    metadata: {labels: {app: timescaledb}}
+    spec:
+      containers:
+        - name: timescaledb
+          image: timescale/timescaledb:2.17.2-pg16
+          args: ["postgres", "-c", "max_connections=200", "-c", "synchronous_commit=off"]
+          env:
+            - {name: POSTGRES_USER, value: flashcrash}
+            - {name: POSTGRES_PASSWORD, value: flashcrash}
+            - {name: POSTGRES_DB, value: flashcrash}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: TIMESCALEDB_TELEMETRY, value: "off"}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "flashcrash", "-d", "flashcrash"]}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 10Gi}}

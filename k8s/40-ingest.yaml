@@ -1,0 +1,31 @@
+# One ingest pod holds the single Finnhub WebSocket (the free tier allows one
+# connection per key) and fans ticks out to Redis Streams ticks:shard:{k}.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ingest, namespace: flashcrash}
+spec:
+  replicas: 1
+  strategy: {type: Recreate} # never two sockets on one key
+  selector: {matchLabels: {app: ingest}}
+  template:
+    metadata:
+      labels: {app: ingest}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100"}
+    spec:
+      containers:
+        - name: ingest
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["ingest"]
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+          env:
+            - {name: MODE, value: scaleout}
+            - name: FINNHUB_API_KEY
+              valueFrom: {secretKeyRef: {name: finnhub-api-key, key: FINNHUB_API_KEY, optional: true}}
+          ports: [{name: metrics, containerPort: 9100}]
+          livenessProbe:
+            httpGet: {path: /healthz, port: 9100}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 200m, memory: 64Mi}
+            limits: {memory: 256Mi}

@@ -1,0 +1,262 @@
+{
+  "uid": "fcm-r7",
+  "title": "R7 \u00b7 Demo Crash Report",
+  "description": "Week 10 demo: the simulator crashes $symbol; this shows the fall and every alert it raised.",
+  "tags": [
+    "flashcrash",
+    "msds432"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "1s",
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "flashcrash-pg"
+        },
+        "query": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
+        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
+        "current": {
+          "text": "NVDA",
+          "value": "NVDA"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      },
+      {
+        "name": "Alerts",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "flashcrash-pg"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT alert_ts AS time, rule_id || ' ' || severity || ' @ ' || round(trigger_price::numeric, 2) AS text, severity AS tags FROM serving.alerts WHERE symbol = '$symbol' AND $__timeFilter(alert_ts) ORDER BY alert_ts"
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Flash Crash Monitor",
+      "type": "dashboards",
+      "tags": [
+        "flashcrash"
+      ],
+      "asDropdown": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 33,
+      "title": "$symbol price through the crash",
+      "type": "timeseries",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "flashcrash-pg"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "SELECT exchange_ts AS time, price FROM clean.ticks_clean WHERE symbol='$symbol' AND NOT is_duplicate AND $__timeFilter(exchange_ts) ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "currencyUSD",
+          "custom": {
+            "showPoints": "never",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 34,
+      "title": "From trailing 30 s high to first alert",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "flashcrash-pg"
+      },
+      "description": "Seconds from the trailing 30 s high to the first alert (rule needs a 2% fall).",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH a AS (SELECT min(alert_ts) t FROM serving.alerts WHERE symbol='$symbol' AND source_adapter='simulator' AND $__timeFilter(alert_ts)), h AS (SELECT exchange_ts t FROM clean.ticks_clean WHERE symbol='$symbol' AND exchange_ts BETWEEN (SELECT t FROM a) - interval '30 seconds' AND (SELECT t FROM a) ORDER BY price DESC LIMIT 1) SELECT extract(epoch FROM (SELECT t FROM a) - (SELECT t FROM h)) AS seconds_from_peak"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 35,
+      "title": "Max drawdown from 30 s high",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "flashcrash-pg"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT max(metric_value) FROM serving.alerts WHERE symbol='$symbol' AND rule_id='pct_drop' AND $__timeFilter(alert_ts)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 36,
+      "title": "Alerts raised for $symbol (oldest first) \u2014 same rows as GET /api/v1/demo-crash",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "flashcrash-pg"
+      },
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT alert_ts AS \"time\", rule_id, severity, round(trigger_price::numeric, 2) AS price, round(metric_value::numeric, 3) AS value, threshold, round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms, source_adapter FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts) ORDER BY alert_ts"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flashcrash-config
+  namespace: flashcrash
+data:
+  DATABASE_URL: postgres://flashcrash:flashcrash@timescaledb:5432/flashcrash?sslmode=disable
+  REDIS_ADDR: redis:6379
+  SIM_URL: ws://simulator:8090/ws
+  MARKETS: equity,fx,crypto
+  SHARDS: "2"
+  LOG_LEVEL: info
+  HTTP_ADDR: ":9100"

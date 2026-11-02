@@ -1,0 +1,13 @@
+# secrets — never commit the Finnhub key
+.env
+secrets/
+*.key
+# build and runtime output
+bin/
+data/
+coverage.out
+*.test
+*.prof
+*.zip
+bench/results/*.local.json
+.DS_Store

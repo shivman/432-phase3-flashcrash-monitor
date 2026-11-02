@@ -1,0 +1,37 @@
+# Detector shards: a StatefulSet so each pod keeps a stable ordinal
+# (detector-0, detector-1) that selects its stream ticks:shard:{ordinal}.
+# Rolling windows live in memory, so a symbol must always land on the same pod.
+apiVersion: v1
+kind: Service
+metadata: {name: detector, namespace: flashcrash}
+spec:
+  clusterIP: None
+  selector: {app: detector}
+  ports: [{name: metrics, port: 9100}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: detector, namespace: flashcrash}
+spec:
+  serviceName: detector
+  replicas: 2 # keep equal to SHARDS in flashcrash-config
+  podManagementPolicy: Parallel
+  selector: {matchLabels: {app: detector}}
+  template:
+    metadata:
+      labels: {app: detector}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100"}
+    spec:
+      containers:
+        - name: detector
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["detector"] # shard = ordinal parsed from HOSTNAME
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+          ports: [{name: metrics, containerPort: 9100}]
+          livenessProbe:
+            httpGet: {path: /healthz, port: 9100}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 250m, memory: 64Mi}
+            limits: {memory: 256Mi}

@@ -1,0 +1,31 @@
+[
+  {
+    "scenario": "scale",
+    "params": {
+      "ingress_cap": 10000,
+      "seconds": 10,
+      "symbols": 5000,
+      "target_ticks_per_sec": 50000,
+      "ticks_per_symbol_per_sec": 10,
+      "workers": 8
+    },
+    "metrics": {
+      "achieved_ticks_per_sec": 49764,
+      "alerts": 0,
+      "drops_backpressure": 0,
+      "p50_ms_median_second": 1.5,
+      "p95_ms_median_second": 2.428,
+      "p95_ms_worst_second": 5.655,
+      "seconds_measured": 10,
+      "ticks_processed": 497644,
+      "ticks_sent": 497644,
+      "window_rows": 47918
+    },
+    "env": {
+      "cpus": 8,
+      "go": "go1.27.3",
+      "goarch": "amd64",
+      "goos": "linux"
+    }
+  }
+]

@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata: {name: simulator, namespace: flashcrash}
+spec:
+  selector: {app: simulator}
+  ports: [{name: ws, port: 8090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: simulator, namespace: flashcrash}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: simulator}}
+  template:
+    metadata: {labels: {app: simulator}}
+    spec:
+      containers:
+        - name: simulator
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["simulator"]
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+          env:
+            - {name: SIM_ADDR, value: ":8090"}
+            - {name: CRASH_AFTER, value: "60s"}
+            - {name: CRASH_SYMBOL, value: NVDA}
+          ports: [{containerPort: 8090}]
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8090}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 128Mi}

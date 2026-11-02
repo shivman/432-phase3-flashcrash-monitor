@@ -1,0 +1,46 @@
+# One-shot schema migration + reference seed. Re-run with:
+#   kubectl -n flashcrash delete job migrate && kubectl apply -f k8s/20-migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata: {name: migrate, namespace: flashcrash}
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["migrate"]
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: archive, namespace: flashcrash}
+spec:
+  schedule: "30 21 * * 1-5" # 21:30 UTC, after the NY close: Parquet export of the day
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: archive
+              image: flashcrash:local
+              imagePullPolicy: IfNotPresent
+              args: ["archive", "--today"]
+              envFrom: [{configMapRef: {name: flashcrash-config}}]
+              env: [{name: ARCHIVE_DIR, value: /data/archive}]
+              volumeMounts: [{name: archive, mountPath: /data}]
+          volumes:
+            - name: archive
+              persistentVolumeClaim: {claimName: archive}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: archive, namespace: flashcrash}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}

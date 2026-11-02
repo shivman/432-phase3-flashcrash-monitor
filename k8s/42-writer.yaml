@@ -1,0 +1,37 @@
+# Stateless writers share the "writers" consumer group on the persist stream
+# and COPY batches into TimescaleDB; acked only after a successful flush.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: writer, namespace: flashcrash}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: writer}}
+  template:
+    metadata:
+      labels: {app: writer}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9100"}
+    spec:
+      containers:
+        - name: writer
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["writer"]
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+          ports: [{name: metrics, containerPort: 9100}]
+          livenessProbe:
+            httpGet: {path: /healthz, port: 9100}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 200m, memory: 64Mi}
+            limits: {memory: 256Mi}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: writer, namespace: flashcrash}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: writer}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource: {name: cpu, target: {type: Utilization, averageUtilization: 70}}

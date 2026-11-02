@@ -1,0 +1,44 @@
+# Dashboards and datasources come from ConfigMaps built from ../grafana:
+#   kubectl -n flashcrash create configmap grafana-dashboards --from-file=grafana/dashboards
+#   kubectl -n flashcrash create configmap grafana-datasources --from-file=grafana/provisioning/datasources
+#   kubectl -n flashcrash create configmap grafana-dashboard-provider --from-file=grafana/provisioning/dashboards
+# (`make k8s-up` does this.)
+apiVersion: v1
+kind: Service
+metadata: {name: grafana, namespace: flashcrash}
+spec:
+  selector: {app: grafana}
+  ports: [{name: http, port: 3000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana, namespace: flashcrash}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana-oss:11.3.0
+          env:
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_INSTALL_PLUGINS, value: redis-datasource}
+            - {name: GF_DASHBOARDS_MIN_REFRESH_INTERVAL, value: 1s}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /var/lib/grafana/dashboards/r1-live-price-board.json}
+          ports: [{containerPort: 3000}]
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+          volumeMounts:
+            - {name: dashboards, mountPath: /var/lib/grafana/dashboards}
+            - {name: datasources, mountPath: /etc/grafana/provisioning/datasources}
+            - {name: provider, mountPath: /etc/grafana/provisioning/dashboards}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+      volumes:
+        - {name: dashboards, configMap: {name: grafana-dashboards}}
+        - {name: datasources, configMap: {name: grafana-datasources}}
+        - {name: provider, configMap: {name: grafana-dashboard-provider}}

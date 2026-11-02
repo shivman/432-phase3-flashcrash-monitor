@@ -1,0 +1,22 @@
+[
+  {
+    "scenario": "store",
+    "params": {
+      "copy_batch": 5000,
+      "copy_rows": 100000,
+      "insert_rows": 5000
+    },
+    "metrics": {
+      "copy_ms_per_5000_rows": 36.25,
+      "copy_rows_per_sec": 137895,
+      "copy_speedup": "17.8x",
+      "insert_rows_per_sec": 7730
+    },
+    "env": {
+      "cpus": 8,
+      "go": "go1.27.3",
+      "goarch": "amd64",
+      "goos": "linux"
+    }
+  }
+]

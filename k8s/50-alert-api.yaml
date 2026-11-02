@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata: {name: alert-api, namespace: flashcrash}
+spec:
+  selector: {app: alert-api}
+  ports: [{name: http, port: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alert-api, namespace: flashcrash}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: alert-api}}
+  template:
+    metadata: {labels: {app: alert-api}}
+    spec:
+      containers:
+        - name: alert-api
+          image: flashcrash:local
+          imagePullPolicy: IfNotPresent
+          args: ["alert-api"]
+          envFrom: [{configMapRef: {name: flashcrash-config}}]
+          env: [{name: HTTP_ADDR, value: ":8080"}]
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8080}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+          resources:
+            requests: {cpu: 100m, memory: 32Mi}
+            limits: {memory: 128Mi}
