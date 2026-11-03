@@ -226,7 +226,7 @@
     },
     {
       "id": 36,
-      "title": "Alerts raised for $symbol (oldest first) \u2014 same rows as GET /api/v1/demo-crash",
+      "title": "Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",

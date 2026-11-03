@@ -1,4 +1,4 @@
-# secrets — never commit the Finnhub key
+# secrets: never commit the Finnhub key
 .env
 secrets/
 *.key
@@ -11,3 +11,6 @@ coverage.out
 *.zip
 bench/results/*.local.json
 .DS_Store
+
+# local seed data
+seed/

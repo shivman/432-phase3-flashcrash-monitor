@@ -1,5 +1,5 @@
 // Package enrich geocodes venue addresses with OpenStreetMap Nominatim and
-// stores the result in clean.venue_ref (Phase 2 §4.5). Nominatim's usage
+// stores the result in clean.venue_ref. Nominatim's usage
 // policy is followed: at most 1 request per second, an identifying
 // User-Agent, and results cached so a venue is looked up once, not per run.
 package enrich
@@ -112,7 +112,7 @@ func (g *Geocoder) save() {
 }
 
 // Run geocodes every venue that has an address. On failure the seeded
-// coordinates stay in place (graceful degradation), so the Geomap report
+// coordinates stay in place, so the Geomap report
 // always has something to draw.
 func Run(ctx context.Context, pool *pgxpool.Pool, g *Geocoder, log *slog.Logger) error {
 	rows, err := pool.Query(ctx, `SELECT venue_code, address FROM clean.venue_ref WHERE address IS NOT NULL ORDER BY 1`)

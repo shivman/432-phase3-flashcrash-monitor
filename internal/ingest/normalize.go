@@ -14,7 +14,7 @@ const (
 	RejectBand       = "price_band"
 )
 
-// Normalizer turns vendor trades into common ticks (Phase 2 §3.2) and runs
+// Normalizer turns vendor trades into common ticks and runs
 // the stateless quality checks. The ±20 % price band needs the last good
 // price per symbol and therefore runs in the owning worker (see Band).
 type Normalizer struct {

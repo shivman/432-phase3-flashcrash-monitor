@@ -206,7 +206,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "Heavy tails here are why the z-score rule needs persistence (Phase 2 \u00a77).",
+      "description": "Heavy tails here are why the z-score rule needs persistence.",
       "gridPos": {
         "x": 12,
         "y": 9,

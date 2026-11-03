@@ -1,5 +1,4 @@
-// Package dedupe implements the reconnect-only duplicate filter of Phase 2
-// §6.2. A WebSocket reconnect can replay recent trades, so for 5 s after a
+// Package dedupe is the reconnect-only duplicate filter. A WebSocket reconnect can replay recent trades, so for 5 s after a
 // reconnect a tick whose fingerprint (symbol, exchange_ts, price, size,
 // conditions) was already seen is flagged is_duplicate and kept out of the
 // rules. Outside that window two identical prints are legitimate (two

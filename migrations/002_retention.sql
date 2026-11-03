@@ -1,4 +1,4 @@
--- Retention (Phase 2 §5.3): raw 7 days; clean 90 days, compressed after
+-- Retention: raw 7 days; clean 90 days, compressed after
 -- 1 day; serving tables are kept. Timescale's background jobs enforce
 -- these; `flashcrash retention` runs the same drop_chunks on demand.
 ALTER TABLE clean.ticks_clean SET (

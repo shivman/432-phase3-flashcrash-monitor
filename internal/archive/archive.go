@@ -1,4 +1,4 @@
-// Package archive is the batch-layer export (Phase 2 §4.4): one UTC day of
+// Package archive is the nightly Parquet export: one UTC day of
 // clean.ticks_clean is written to Parquet under
 //
 //	<dir>/ticks_clean/date=YYYY-MM-DD/part-0000.parquet

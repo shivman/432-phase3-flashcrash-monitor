@@ -1,4 +1,4 @@
-// Package hot is the Redis speed layer (Phase 2 §5.1):
+// Package hot is the Redis speed layer:
 //
 //	price:{symbol}   HASH  latest price, size, exchange_ts, ingest_ts
 //	window:{symbol}  HASH  last closed 1 s window (pct_change, z, counts)
@@ -6,9 +6,8 @@
 //	replay:{symbol}  SET   fingerprints seen in the 5 s after a reconnect (TTL 5 s)
 //
 // Workers never wait on Redis. Prices and windows are coalesced in memory
-// and written in one pipeline every FlushEvery, so the Redis load is
-// O(symbols) per flush instead of O(ticks) — the "hot cache vs every tick to
-// disk" trade-off in RESULTS.md.
+// and written in one pipeline every FlushEvery, so Redis load grows with
+// the number of symbols, not the number of ticks.
 package hot
 
 import (

@@ -1,4 +1,4 @@
-// Package pipeline wires the hot path of Phase 2 §6.1:
+// Package pipeline wires the hot path:
 //
 //	socket reader -> normalizer -> bounded ingress (10,000) -> dispatcher
 //	  -> 8 workers by hash(symbol) % 8 -> detector -> sink (COPY writer) + Redis

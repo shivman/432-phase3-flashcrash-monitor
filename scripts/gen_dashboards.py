@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the eight Grafana dashboards of Phase 2 Table 21 (R1-R8).
+"""Generate the eight Grafana dashboards from the Phase 2 report (R1-R8).
 
 Run `python3 scripts/gen_dashboards.py` after editing; the JSON in
 grafana/dashboards/ is what Grafana provisions. Standard library only.
@@ -283,7 +283,7 @@ dashboards["r6-session-eda"] = dashboard(
                       count(*) AS windows FROM clean.symbol_window_stats
                       WHERE return_zscore IS NOT NULL AND $__timeFilter(window_end_ts) GROUP BY 1 ORDER BY 1""")],
               12, 9, 12, 8, options={"xField": "abs_z_from"},
-              desc="Heavy tails here are why the z-score rule needs persistence (Phase 2 §7)."),
+              desc="Heavy tails here are why the z-score rule needs persistence."),
         panel("Trades and volume per minute, $symbol", "timeseries",
               [sql("""SELECT $__timeGroupAlias(window_end_ts, '1m'), sum(trade_count) AS trades,
                       sum(volume_sum) AS volume FROM clean.symbol_window_stats
@@ -325,7 +325,7 @@ dashboards["r7-demo-crash"] = dashboard(
               [sql("""SELECT max(metric_value) FROM serving.alerts WHERE symbol='$symbol'
                       AND rule_id='pct_drop' AND $__timeFilter(alert_ts)""")], 16, 5, 8, 5, unit="percent",
               thresholds=green_red(2, 3)),
-        panel("Alerts raised for $symbol (oldest first) — same rows as GET /api/v1/demo-crash", "table",
+        panel("Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash", "table",
               [sql("""SELECT alert_ts AS "time", rule_id, severity, round(trigger_price::numeric, 2) AS price,
                       round(metric_value::numeric, 3) AS value, threshold,
                       round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms, source_adapter

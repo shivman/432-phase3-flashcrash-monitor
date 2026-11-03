@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-Python baseline for the pct_drop rule (Phase 2 §5: Go vs Python).
+"""Pure-Python baseline for the pct_drop rule (Go vs Python check).
 
 Same work per tick as the Go detector's pct_drop path: keep a trailing 30 s
 window per symbol with a monotonic deque for the running high, then compare

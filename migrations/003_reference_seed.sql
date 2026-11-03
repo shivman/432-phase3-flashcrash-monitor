@@ -1,5 +1,5 @@
 -- Reference data. Coordinates are the real Nominatim results captured on
--- 2026-11-02 (Phase 2 §4.5); `flashcrash enrich` refreshes them online and
+-- 2026-11-02; `flashcrash enrich` refreshes them online and
 -- falls back to these rows when offline. OTC FX has no single venue and
 -- Binance has no exchange floor, so they carry no address.
 INSERT INTO clean.venue_ref (venue_code, venue_name, address, lat, lon, country_code, region, city,

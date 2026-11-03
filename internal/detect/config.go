@@ -1,4 +1,4 @@
-// Package detect implements rule set v2 (Phase 2 Appendix A) over a
+// Package detect implements rule set v2 (see the Phase 2 report) over a
 // per-symbol ring buffer of 1-second buckets. A Detector is owned by exactly
 // one worker goroutine, so nothing in this package takes a lock.
 package detect
@@ -6,7 +6,7 @@ package detect
 import "time"
 
 // Config holds the locked v2 parameters. Defaults() returns them exactly as
-// written in the Phase 2 PDF; tests and the bench override fields freely.
+// written in the Phase 2 report; tests and the bench can override them.
 type Config struct {
 	PctDropWindow   time.Duration // trailing high window
 	PctDropWarn     float64       // percent

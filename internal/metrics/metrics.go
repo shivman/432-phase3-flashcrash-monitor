@@ -56,8 +56,7 @@ var (
 	}, []string{"table"})
 )
 
-// Handler serves /metrics, /healthz and the pprof endpoints used by the
-// GC/heap analysis in RESULTS.md.
+// Handler serves /metrics, /healthz and the pprof endpoints for profiling.
 func Handler(ready func() bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/metrics", promhttp.Handler())

@@ -1,4 +1,4 @@
--- Flash Crash Monitor schema (Phase 2 §5, data dictionary Appendix B).
+-- Flash Crash Monitor schema (Phase 2 Question 5 tables).
 -- Database: flashcrash. Zones are Postgres schemas: raw, clean, serving.
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 

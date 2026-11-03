@@ -15,7 +15,7 @@ import (
 )
 
 // Writer buffers rows in memory and flushes them with COPY every
-// FlushEvery or as soon as one table reaches FlushRows (Phase 2 §6.3:
+// FlushEvery or as soon as one table reaches FlushRows (default
 // 250 ms / 5,000 rows). The hot path only appends under a short mutex; it
 // never waits for the database. If the database stalls, the buffer is
 // capped at MaxBuffered rows per table and the overflow is counted.

@@ -317,7 +317,7 @@ func (d *Detector) volumeSpike(st *symbolState, t *model.Tick) {
 	detail := fmt.Sprintf("%.1fx median of prior %d windows", cur/med, d.cfg.VolPriorWindows)
 
 	// v2 applies to venues with a regular session. 24-hour markets keep the
-	// v1 condition at info level (Phase 2 §7.4).
+	// v1 condition at info level.
 	if st.cal.Kind == session.Regular && d.cfg.SessionGate {
 		if since, ok := st.cal.SinceOpen(t.ExchangeTS); ok && since < d.cfg.VolColdStart {
 			return

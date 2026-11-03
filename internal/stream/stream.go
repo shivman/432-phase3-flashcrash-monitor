@@ -1,4 +1,4 @@
-// Package stream is the scale-out transport (Phase 2 §6.4) on Redis Streams:
+// Package stream is the scale-out transport on Redis Streams:
 //
 //	ingest  --XADD-->  ticks:shard:{k}   (k = fnv32(symbol) % shards)
 //	detector-k  --XREADGROUP "detectors"-->  pipeline core

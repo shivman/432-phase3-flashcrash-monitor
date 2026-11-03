@@ -1,5 +1,5 @@
 // Package model holds the types that flow through the pipeline. The Tick
-// struct is the "common tick" of Phase 2 §3.2: every adapter (Finnhub US,
+// struct is the common tick from the Phase 2 design: every adapter (Finnhub US,
 // FX, crypto, simulator) normalises into it, so adding a market means a new
 // adapter, not a new pipeline.
 package model

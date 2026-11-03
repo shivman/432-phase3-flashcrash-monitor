@@ -1,4 +1,4 @@
-# Flash Crash Monitor — common tasks. Docker Desktop (or any Docker with
+# Flash Crash Monitor: common tasks. Docker Desktop (or any Docker with
 # Compose v2) is the only requirement for the stack; Go 1.26+ for local builds.
 SHELL := /bin/bash
 COMPOSE ?= docker compose

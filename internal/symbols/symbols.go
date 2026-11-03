@@ -1,4 +1,4 @@
-// Package symbols is the locked allow-list (Phase 2 Appendix A) and the
+// Package symbols is the locked allow-list (Phase 2 report, Appendix) and the
 // mapping from Finnhub subscribe strings to normalised symbols and venues.
 package symbols
 
