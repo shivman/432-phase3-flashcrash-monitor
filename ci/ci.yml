@@ -1,0 +1,54 @@
+# GitHub Actions workflow for this project.
+# Stored here, rather than under .github/workflows, so the file is in the repo.
+# To turn it on, copy it to .github/workflows/ci.yml.
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      timescaledb:
+        image: timescale/timescaledb:2.17.2-pg16
+        env: {POSTGRES_USER: flashcrash, POSTGRES_PASSWORD: flashcrash, POSTGRES_DB: flashcrash}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flashcrash" --health-interval 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 30
+    env:
+      DATABASE_URL: postgres://flashcrash:flashcrash@localhost:5432/flashcrash?sslmode=disable
+      REDIS_ADDR: localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: unit tests (race)
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: integration tests (TimescaleDB + Redis)
+        run: go test -tags integration -count=1 ./internal/store/... ./internal/stream/...
+      - name: migrate twice (idempotent)
+        run: go run ./cmd/flashcrash migrate && go run ./cmd/flashcrash migrate
+      - name: rules benchmark
+        run: go run ./cmd/flashcrash bench -run rules,herd -burst 20000
+      - name: validate k8s manifests
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary k8s/*.yaml
+      - name: compose config
+        run: FINNHUB_API_KEY= docker compose config -q
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: build image (not pushed)
+        run: docker build -t flashcrash:ci .

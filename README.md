@@ -18,7 +18,7 @@ Compose**. Optional Kubernetes manifests are in `k8s/`.
 | Hot path + warehouse | Redis + Timescale (`migrations/`) |
 | Agent / Black Swan side layer | `internal/agent/`, Compose `agent`, R9 |
 | Frontend / reports | Grafana dashboards R1-R9 (`grafana/`) |
-| Automation | `docker-compose.yml`, `Makefile`, `.github/workflows/ci.yml` |
+| Automation | `docker-compose.yml`, `Makefile`, `ci/ci.yml` |
 | Measured results | [`RESULTS.md`](RESULTS.md) |
 | As-built architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Black Swan + agents | [`docs/BLACK_SWAN_AND_AGENTS.md`](docs/BLACK_SWAN_AND_AGENTS.md) |
