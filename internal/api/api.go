@@ -32,7 +32,8 @@ type Server struct {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
+	// /healthz is used by Compose: 200 only when Redis and TimescaleDB both respond.
+	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.HandleFunc("GET /readyz", s.ready)
 	mux.HandleFunc("GET /api/v1/alerts", s.alerts)
 	mux.HandleFunc("GET /api/v1/alerts/stream", s.stream)
@@ -41,6 +42,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/latency", s.latency)
 	mux.HandleFunc("GET /api/v1/venues", s.venues)
 	mux.HandleFunc("GET /api/v1/demo-crash", s.demoCrash)
+	mux.HandleFunc("GET /api/v1/agent-notes", s.agentNotes)
 	mux.Handle("GET /metrics", promhttp.Handler())
 	mux.HandleFunc("GET /{$}", s.index)
 	return logRequests(s.Log, mux)
@@ -51,22 +53,38 @@ func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
 		"service": "flashcrash alert-api",
 		"endpoints": []string{"/healthz", "/readyz", "/api/v1/alerts?symbol=&severity=&rule=&since=15m&limit=100",
 			"/api/v1/alerts/stream (SSE)", "/api/v1/prices", "/api/v1/windows/{symbol}?since=5m",
-			"/api/v1/latency?since=15m", "/api/v1/venues", "/api/v1/demo-crash", "/metrics"},
+			"/api/v1/latency?since=15m", "/api/v1/venues", "/api/v1/demo-crash",
+			"/api/v1/agent-notes?symbol=&label=&since=1h&limit=100", "/metrics"},
 	})
 }
 
-func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-	if err := s.DB.Ping(ctx); err != nil {
-		http.Error(w, "db: "+err.Error(), http.StatusServiceUnavailable)
+func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
+	if err := s.depsOK(r.Context()); err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	if err := s.Hot.Ping(ctx); err != nil {
-		http.Error(w, "redis: "+err.Error(), http.StatusServiceUnavailable)
+	w.Write([]byte("ok\n"))
+}
+
+func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
+	if err := s.depsOK(r.Context()); err != nil {
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
 	w.Write([]byte("ready\n"))
+}
+
+// depsOK returns nil only when TimescaleDB and Redis both answer a ping.
+func (s *Server) depsOK(parent context.Context) error {
+	ctx, cancel := context.WithTimeout(parent, 2*time.Second)
+	defer cancel()
+	if err := s.DB.Ping(ctx); err != nil {
+		return fmt.Errorf("db: %w", err)
+	}
+	if err := s.Hot.Ping(ctx); err != nil {
+		return fmt.Errorf("redis: %w", err)
+	}
+	return nil
 }
 
 // since parses "15m", "2h" or an RFC 3339 time; default is def ago.
@@ -221,6 +239,24 @@ func (s *Server) demoCrash(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row{a.RuleID, string(a.Severity), a.AlertTS, a.TriggerPrice, a.MetricValue, a.LatencyMsIngestToAlert})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"symbol": sym, "alerts": rows})
+}
+
+// agentNotes returns Phase 3 side-layer notes (Black Swan awareness / fake-risk).
+// Written after alerts fire; never on the detect hot path.
+func (s *Server) agentNotes(w http.ResponseWriter, r *http.Request) {
+	from, err := since(r, time.Hour)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	out, err := s.DB.AgentNotes(r.Context(), from, strings.ToUpper(q.Get("symbol")), q.Get("label"), limit)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"count": len(out), "notes": out})
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

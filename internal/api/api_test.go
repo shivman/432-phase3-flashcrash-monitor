@@ -37,6 +37,9 @@ func (f *fakeDB) Latency(context.Context, time.Time) ([]model.LatencyMetric, sto
 func (f *fakeDB) Venues(context.Context) ([]store.Venue, error) {
 	return []store.Venue{{VenueCode: "XNAS"}}, nil
 }
+func (f *fakeDB) AgentNotes(context.Context, time.Time, string, string, int) ([]store.AgentNote, error) {
+	return []store.AgentNote{{NoteID: "n1", Symbol: "NVDA", Label: "demo_simulated", FakeRisk: "none"}}, nil
+}
 func (f *fakeDB) Ping(context.Context) error { return f.err }
 
 type fakeHot struct{ ch chan string }
@@ -80,7 +83,7 @@ func TestAlertsFilters(t *testing.T) {
 func TestEndpoints(t *testing.T) {
 	h := (&Server{DB: &fakeDB{}, Hot: fakeHot{}}).Handler()
 	for _, u := range []string{"/", "/healthz", "/readyz", "/api/v1/prices", "/api/v1/windows/NVDA",
-		"/api/v1/latency", "/api/v1/venues", "/api/v1/demo-crash", "/metrics"} {
+		"/api/v1/latency", "/api/v1/venues", "/api/v1/demo-crash", "/api/v1/agent-notes", "/metrics"} {
 		if rr, _ := get(t, h, u); rr.Code != 200 {
 			t.Errorf("%s: %d", u, rr.Code)
 		}
@@ -100,6 +103,20 @@ func TestReadyFailsWhenDBDown(t *testing.T) {
 	h := (&Server{DB: &fakeDB{err: errors.New("down")}, Hot: fakeHot{}}).Handler()
 	if rr, _ := get(t, h, "/readyz"); rr.Code != 503 {
 		t.Fatalf("got %d", rr.Code)
+	}
+	if rr, _ := get(t, h, "/healthz"); rr.Code != 503 {
+		t.Fatalf("healthz should fail when db is down: %d", rr.Code)
+	}
+}
+
+type downHot struct{ fakeHot }
+
+func (downHot) Ping(context.Context) error { return errors.New("redis down") }
+
+func TestHealthzFailsWhenRedisDown(t *testing.T) {
+	h := (&Server{DB: &fakeDB{}, Hot: downHot{}}).Handler()
+	if rr, _ := get(t, h, "/healthz"); rr.Code != 503 {
+		t.Fatalf("healthz should fail when redis is down: %d", rr.Code)
 	}
 }
 

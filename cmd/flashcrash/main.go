@@ -5,6 +5,7 @@
 //	flashcrash detector    scale-out detector shard (Redis Streams consumer)
 //	flashcrash writer      scale-out COPY writer (Redis Streams consumer group)
 //	flashcrash alert-api   REST + SSE over the serving zone
+//	flashcrash agent       post-alert Black Swan / context side layer (not hot path)
 //	flashcrash simulator   Finnhub-protocol market simulator with crash scripting
 //	flashcrash migrate     apply migrations and seed instrument_ref
 //	flashcrash enrich      geocode venues with Nominatim
@@ -31,6 +32,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"flashcrash/internal/agent"
 	"flashcrash/internal/api"
 	"flashcrash/internal/archive"
 	"flashcrash/internal/bench"
@@ -51,7 +53,7 @@ import (
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage: flashcrash <command> [flags]
 
-commands: ingest detector writer alert-api simulator migrate enrich archive retention bench healthcheck
+commands: ingest detector writer alert-api agent simulator migrate enrich archive retention bench healthcheck
 configuration is read from the environment; see .env.example`)
 	os.Exit(2)
 }
@@ -61,6 +63,10 @@ func main() {
 		usage()
 	}
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		os.Exit(2)
+	}
 	log := newLogger(cfg.LogLevel)
 	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -68,8 +74,8 @@ func main() {
 
 	cmds := map[string]func(context.Context, config.Config, *slog.Logger, []string) error{
 		"ingest": runIngest, "detector": runDetector, "writer": runWriter, "alert-api": runAPI,
-		"simulator": runSimulator, "migrate": runMigrate, "enrich": runEnrich, "archive": runArchive,
-		"retention": runRetention, "bench": runBench, "healthcheck": runHealthcheck,
+		"agent": runAgent, "simulator": runSimulator, "migrate": runMigrate, "enrich": runEnrich,
+		"archive": runArchive, "retention": runRetention, "bench": runBench, "healthcheck": runHealthcheck,
 	}
 	fn, ok := cmds[os.Args[1]]
 	if !ok {
@@ -78,6 +84,9 @@ func main() {
 	if err := fn(ctx, cfg, log, os.Args[2:]); err != nil && !errors.Is(err, context.Canceled) {
 		log.Error(os.Args[1]+" failed", "err", err)
 		os.Exit(1)
+	}
+	if errors.Is(ctx.Err(), context.Canceled) {
+		log.Info("shutdown signal handled", "command", os.Args[1])
 	}
 }
 
@@ -165,7 +174,9 @@ func runIngest(ctx context.Context, cfg config.Config, log *slog.Logger, _ []str
 		"symbols", len(reg.All()), "session_gate", cfg.Gate(), "shards", cfg.Shards)
 	go client.Run(ctx, batches)
 	p.Run(ctx, batches)
-	time.Sleep(500 * time.Millisecond) // let the writer's final flush finish
+	// Writer.Run already flushes on cancel; brief pause so the final COPY lands.
+	time.Sleep(500 * time.Millisecond)
+	log.Info("ingest shutdown complete", "accepted", p.Accepted.Load(), "drops", p.Ingress.Drops.Load())
 	return nil
 }
 
@@ -263,6 +274,22 @@ func runAPI(ctx context.Context, cfg config.Config, log *slog.Logger, _ []string
 	serveHTTP(ctx, cfg.HTTPAddr, s.Handler(), log)
 	<-ctx.Done()
 	return nil
+}
+
+// ----------------------------------------------------------------- agent
+
+func runAgent(ctx context.Context, cfg config.Config, log *slog.Logger, _ []string) error {
+	pool, err := store.Connect(ctx, cfg.DatabaseURL, log)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	rdb, err := hot.Dial(ctx, cfg.RedisAddr)
+	if err != nil {
+		return err
+	}
+	log.Info("agent side layer starting (post-alert; not on hot path)")
+	return agent.Run(ctx, rdb, pool, log)
 }
 
 // ------------------------------------------------------------- simulator

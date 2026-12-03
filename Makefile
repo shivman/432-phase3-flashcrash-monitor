@@ -6,8 +6,8 @@ API ?= http://localhost:8080
 SIM ?= http://localhost:8090
 PSQL = $(COMPOSE) exec -T timescaledb psql -U flashcrash -d flashcrash
 
-.PHONY: help env up down reset logs ps seed demo-crash disconnect alerts counts archive retention \
-        scaleout single build test race cover bench bench-store bench-python dashboards k8s-up k8s-down lint
+.PHONY: help env up down reset logs ps seed demo-crash disconnect alerts agent-notes counts archive retention \
+        scaleout single build test race cover bench bench-store bench-python dashboards k8s-up k8s-down lint smoke
 
 help:            ## list targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -25,8 +25,8 @@ down:            ## stop the stack (keeps the database volume)
 reset:           ## stop and delete the database volume
 	$(COMPOSE) --profile scaleout --profile archive down -v
 
-logs:            ## follow ingest + api logs
-	$(COMPOSE) logs -f ingest alert-api
+logs:            ## follow ingest + api + agent logs
+	$(COMPOSE) logs -f ingest alert-api agent
 
 ps:              ## service status
 	$(COMPOSE) ps -a
@@ -38,14 +38,20 @@ seed:            ## re-run migrations, reference seed and venue geocoding
 demo-crash:      ## crash NVDA 3.5% over 8 s now (override SYMBOL=, PCT=, OVER=)
 	curl -s -X POST "$(SIM)/crash?symbol=$${SYMBOL:-NVDA}&pct=$${PCT:-3.5}&over=$${OVER:-8s}"; echo
 
+smoke:           ## up + demo-crash + require a critical NVDA alert (PASS/FAIL)
+	bash scripts/smoke_test.sh
+
 disconnect:      ## drop every simulator socket (tests reconnect + dedupe)
 	curl -s -X POST "$(SIM)/disconnect"; echo
 
 alerts:          ## newest alerts from the API
 	curl -s "$(API)/api/v1/alerts?limit=$${LIMIT:-10}"
 
-counts:          ## row counts of the seven tables
-	$(PSQL) -c "SELECT 'raw.ticks_raw' t, count(*) FROM raw.ticks_raw UNION ALL SELECT 'clean.ticks_clean', count(*) FROM clean.ticks_clean UNION ALL SELECT 'clean.symbol_window_stats', count(*) FROM clean.symbol_window_stats UNION ALL SELECT 'clean.instrument_ref', count(*) FROM clean.instrument_ref UNION ALL SELECT 'clean.venue_ref', count(*) FROM clean.venue_ref UNION ALL SELECT 'serving.alerts', count(*) FROM serving.alerts UNION ALL SELECT 'serving.latency_metrics', count(*) FROM serving.latency_metrics"
+agent-notes:     ## newest agent / Black Swan notes
+	curl -s "$(API)/api/v1/agent-notes?limit=$${LIMIT:-10}"
+
+counts:          ## row counts of core tables (+ agent_notes)
+	$(PSQL) -c "SELECT 'raw.ticks_raw' t, count(*) FROM raw.ticks_raw UNION ALL SELECT 'clean.ticks_clean', count(*) FROM clean.ticks_clean UNION ALL SELECT 'clean.symbol_window_stats', count(*) FROM clean.symbol_window_stats UNION ALL SELECT 'clean.instrument_ref', count(*) FROM clean.instrument_ref UNION ALL SELECT 'clean.venue_ref', count(*) FROM clean.venue_ref UNION ALL SELECT 'serving.alerts', count(*) FROM serving.alerts UNION ALL SELECT 'serving.latency_metrics', count(*) FROM serving.latency_metrics UNION ALL SELECT 'serving.agent_notes', count(*) FROM serving.agent_notes"
 
 archive:         ## export today's clean ticks to ./data/archive (Parquet)
 	$(COMPOSE) --profile archive run --rm archive
@@ -76,7 +82,8 @@ bench: build     ## in-process load tests (rules, 10k ticks/s scale, herd)
 	./bin/flashcrash bench -run rules,scale,herd -duration 10s -out bench/results/inprocess.local.json
 
 bench-store: build ## COPY vs INSERT against the running TimescaleDB
-	DATABASE_URL="postgres://flashcrash:flashcrash@localhost:5432/flashcrash?sslmode=disable" \
+	PG_PORT=$$(awk -F= '/^PG_PORT=/{print $$2}' .env 2>/dev/null); \
+	DATABASE_URL="postgres://flashcrash:flashcrash@localhost:$${PG_PORT:-5432}/flashcrash?sslmode=disable" \
 	  ./bin/flashcrash bench -run store -out bench/results/store.local.json
 
 bench-python:    ## pure-Python pct_drop baseline

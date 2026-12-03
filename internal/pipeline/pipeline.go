@@ -1,6 +1,6 @@
 // Package pipeline wires the hot path:
 //
-//	socket reader -> normalizer -> bounded ingress (10,000) -> dispatcher
+//	socket reader -> normalizer -> bounded ingress (20,000) -> dispatcher
 //	  -> 8 workers by hash(symbol) % 8 -> detector -> sink (COPY writer) + Redis
 //
 // Each symbol is owned by exactly one worker, so per-symbol state (ring
@@ -59,7 +59,7 @@ func New(o Options) *Pipeline {
 		o.Workers = 8
 	}
 	if o.ChannelCap <= 0 {
-		o.ChannelCap = 10_000
+		o.ChannelCap = 20_000 // Phase 2 locked design (crypto burst EDA)
 	}
 	if o.WorkerCap <= 0 {
 		o.WorkerCap = 1024
@@ -105,16 +105,54 @@ func (p *Pipeline) Run(ctx context.Context, batches <-chan ingest.Batch) {
 
 // RunCore runs ingress flushing, dispatch, workers and the 1 s roll-up.
 // Detector shards in scale-out mode call it directly and feed Ingress.
+// On cancel it drains buffered ticks, waits for workers, then logs shutdown.
 func (p *Pipeline) RunCore(ctx context.Context) {
 	var wg sync.WaitGroup
 	go p.Ingress.Flush(ctx)
 	for _, w := range p.workers {
 		wg.Add(1)
-		go func() { defer wg.Done(); w.run(ctx) }()
+		go func(w *worker) { defer wg.Done(); w.run(ctx) }(w)
 	}
 	go p.rollup(ctx)
 	p.dispatch(ctx)
+	drained := p.drainWorkers()
 	wg.Wait()
+	if p.o.Log != nil {
+		p.o.Log.Info("pipeline graceful shutdown complete",
+			"drained", drained, "accepted", p.Accepted.Load(), "drops", p.Ingress.Drops.Load())
+	}
+}
+
+// drainWorkers pulls any ticks still sitting in ingress or worker channels
+// after cancel so buffered work is not abandoned on SIGTERM.
+func (p *Pipeline) drainWorkers() int {
+	n := 0
+	for {
+		select {
+		case t := <-p.Ingress.C:
+			w := p.workers[Shard(t.Symbol, len(p.workers))]
+			w.process(t)
+			n++
+		default:
+			for _, w := range p.workers {
+				n += w.drain()
+			}
+			return n
+		}
+	}
+}
+
+func (w *worker) drain() int {
+	n := 0
+	for {
+		select {
+		case t := <-w.in:
+			w.process(t)
+			n++
+		default:
+			return n
+		}
+	}
 }
 
 func (p *Pipeline) normalize(ctx context.Context, batches <-chan ingest.Batch) {
@@ -202,6 +240,7 @@ func (w *worker) run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			// Leave remaining ticks for drainWorkers after dispatch stops.
 			return
 		case t := <-w.in:
 			w.process(t)

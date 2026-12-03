@@ -56,7 +56,7 @@
   ],
   "panels": [
     {
-      "id": 37,
+      "id": 38,
       "title": "Alerts by listing venue",
       "type": "geomap",
       "datasource": {
@@ -171,7 +171,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 39,
       "title": "Venue reference (venue_ref)",
       "type": "table",
       "datasource": {
@@ -205,7 +205,7 @@
       "options": {}
     },
     {
-      "id": 39,
+      "id": 40,
       "title": "Alerts by venue and severity (range)",
       "type": "table",
       "datasource": {

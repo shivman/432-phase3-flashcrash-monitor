@@ -75,7 +75,7 @@
   ],
   "panels": [
     {
-      "id": 28,
+      "id": 29,
       "title": "$symbol: last price and % vs trailing 30 s high",
       "type": "timeseries",
       "datasource": {
@@ -141,7 +141,7 @@
       "options": {}
     },
     {
-      "id": 29,
+      "id": 30,
       "title": "$symbol: 1 s return z-score",
       "type": "timeseries",
       "datasource": {
@@ -199,7 +199,7 @@
       "options": {}
     },
     {
-      "id": 30,
+      "id": 31,
       "title": "Distribution of |z| (all symbols, range)",
       "type": "barchart",
       "datasource": {
@@ -235,7 +235,7 @@
       }
     },
     {
-      "id": 31,
+      "id": 32,
       "title": "Trades and volume per minute, $symbol",
       "type": "timeseries",
       "datasource": {
@@ -291,7 +291,7 @@
       "options": {}
     },
     {
-      "id": 32,
+      "id": 33,
       "title": "Per-symbol summary (range)",
       "type": "table",
       "datasource": {

@@ -33,3 +33,31 @@ func TestShardFromHostname(t *testing.T) {
 		t.Fatal(Load().ShardIndex())
 	}
 }
+
+func TestValidateOK(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://flashcrash:flashcrash@localhost:5432/flashcrash?sslmode=disable")
+	t.Setenv("REDIS_ADDR", "localhost:6379")
+	t.Setenv("MARKETS", "equity,fx,crypto")
+	t.Setenv("MODE", "single")
+	t.Setenv("SHARDS", "2")
+	t.Setenv("CRASH_PCT", "3.5")
+	t.Setenv("CRASH_OVER", "8s")
+	if err := Load().Validate(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestValidateRejectsBadMode(t *testing.T) {
+	t.Setenv("MODE", "kafka")
+	if err := Load().Validate(); err == nil {
+		t.Fatal("expected MODE error")
+	}
+}
+
+func TestValidateRejectsBadCrashPct(t *testing.T) {
+	t.Setenv("MODE", "single")
+	t.Setenv("CRASH_PCT", "0")
+	if err := Load().Validate(); err == nil {
+		t.Fatal("expected CRASH_PCT error")
+	}
+}

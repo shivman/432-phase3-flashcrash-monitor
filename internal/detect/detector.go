@@ -259,18 +259,19 @@ func (d *Detector) pctDrop(st *symbolState, t *model.Tick) {
 	if high <= 0 {
 		return
 	}
+	warn, crit := d.cfg.Thresholds(st.class)
 	drop := (high - t.Price) / high * 100
-	st.dropActive = drop >= d.cfg.PctDropWarn
-	if drop < d.cfg.PctDropWarn {
+	st.dropActive = drop >= warn
+	if drop < warn {
 		return
 	}
 	if trades < d.cfg.MinTrades {
 		d.C.Gated++
 		return
 	}
-	sev, thr := model.Warn, d.cfg.PctDropWarn
-	if drop >= d.cfg.PctDropCritical {
-		sev, thr = model.Critical, d.cfg.PctDropCritical
+	sev, thr := model.Warn, warn
+	if drop >= crit {
+		sev, thr = model.Critical, crit
 	}
 	d.fire(st, t, RulePctDrop, sev, drop, thr, fmt.Sprintf("%.2f%% below 30 s high %.4f", drop, high))
 }

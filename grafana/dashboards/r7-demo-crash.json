@@ -95,7 +95,7 @@
   ],
   "panels": [
     {
-      "id": 33,
+      "id": 34,
       "title": "$symbol price through the crash",
       "type": "timeseries",
       "datasource": {
@@ -136,14 +136,14 @@
       "options": {}
     },
     {
-      "id": 34,
+      "id": 35,
       "title": "From trailing 30 s high to first alert",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "Seconds from the trailing 30 s high to the first alert (rule needs a 2% fall).",
+      "description": "Seconds from the trailing 30 s high to the first alert (equity warn 0.5%; FX/crypto 2%).",
       "gridPos": {
         "x": 16,
         "y": 0,
@@ -172,7 +172,7 @@
       "options": {}
     },
     {
-      "id": 35,
+      "id": 36,
       "title": "Max drawdown from 30 s high",
       "type": "stat",
       "datasource": {
@@ -211,11 +211,11 @@
               },
               {
                 "color": "orange",
-                "value": 2
+                "value": 0.5
               },
               {
                 "color": "red",
-                "value": 3
+                "value": 1.0
               }
             ]
           }
@@ -225,7 +225,7 @@
       "options": {}
     },
     {
-      "id": 36,
+      "id": 37,
       "title": "Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash",
       "type": "table",
       "datasource": {

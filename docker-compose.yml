@@ -91,6 +91,7 @@ services:
       <<: *appenv
       HTTP_ADDR: ":9100"
       FINNHUB_API_KEY_FILE: /run/secrets/finnhub_api_key
+      FEED_URL: ${FEED_URL:-}
     secrets: [finnhub_api_key]
     ports: ["9100:9100"]
     depends_on:
@@ -114,10 +115,20 @@ services:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_healthy}
     healthcheck:
-      test: ["CMD", "/flashcrash", "healthcheck", "http://localhost:8080/readyz"]
+      test: ["CMD", "/flashcrash", "healthcheck", "http://localhost:8080/healthz"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Side layer: classifies alerts AFTER they fire (Black Swan awareness / fake-risk notes).
+  # Never on the detect -> Redis hot path.
+  agent:
+    <<: *app
+    command: ["agent"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      alert-api: {condition: service_healthy}
 
   grafana:
     image: grafana/grafana-oss:11.3.0

@@ -3,6 +3,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -80,6 +81,45 @@ func Load() Config {
 		GeocodeCache: str("GEOCODE_CACHE", "./data/geocode_cache.json"),
 		BaselineDays: integer("BASELINE_DAYS", 20),
 	}
+}
+
+// Validate fails fast when required settings are missing or out of range.
+func (c Config) Validate() error {
+	if strings.TrimSpace(c.DatabaseURL) == "" {
+		return fmt.Errorf("DATABASE_URL is required")
+	}
+	if strings.TrimSpace(c.RedisAddr) == "" {
+		return fmt.Errorf("REDIS_ADDR is required")
+	}
+	if strings.TrimSpace(c.Markets) == "" {
+		return fmt.Errorf("MARKETS is required (example: equity,fx,crypto)")
+	}
+	switch c.Mode {
+	case "single", "scaleout":
+	default:
+		return fmt.Errorf("MODE must be single or scaleout, got %q", c.Mode)
+	}
+	if c.Shards < 1 || c.Shards > 64 {
+		return fmt.Errorf("SHARDS must be 1..64, got %d", c.Shards)
+	}
+	if c.CrashPct <= 0 || c.CrashPct > 50 {
+		return fmt.Errorf("CRASH_PCT must be in (0, 50], got %v", c.CrashPct)
+	}
+	if c.CrashOver <= 0 {
+		return fmt.Errorf("CRASH_OVER must be > 0")
+	}
+	if c.Synthetic < 0 {
+		return fmt.Errorf("SYNTHETIC_SYMBOLS must be >= 0")
+	}
+	if c.SynthTPS < 0 {
+		return fmt.Errorf("SYNTHETIC_TPS must be >= 0")
+	}
+	switch c.SessionGate {
+	case "auto", "on", "off", "true", "false", "1", "0", "":
+	default:
+		return fmt.Errorf("SESSION_GATE must be auto, on, or off, got %q", c.SessionGate)
+	}
+	return nil
 }
 
 // Live reports whether the ingest should use the real Finnhub feed.

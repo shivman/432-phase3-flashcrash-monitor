@@ -71,7 +71,8 @@ func (f *feeder) ramp(p0, p1 float64, secs, perSec int, size float64) {
 	}
 }
 
-func TestPctDropThresholds(t *testing.T) {
+func TestPctDropThresholdsCrypto(t *testing.T) {
+	// FX/crypto ladder: 2% warn / 3% critical.
 	for _, tc := range []struct {
 		drop     float64
 		warn     int
@@ -83,6 +84,7 @@ func TestPctDropThresholds(t *testing.T) {
 	} {
 		s := &sink{}
 		f := newFeeder(Defaults(), nil, s)
+		f.sym, f.class, f.venue = "BTCUSDT", model.Crypto, "BINANCE"
 		f.steady(100, 60, 10, 100)
 		f.ramp(100, 100*(1-tc.drop/100), 8, 10, 100)
 		if got := s.count(RulePctDrop, model.Warn); got != tc.warn {
@@ -90,6 +92,55 @@ func TestPctDropThresholds(t *testing.T) {
 		}
 		if got := s.count(RulePctDrop, model.Critical); got != tc.critical {
 			t.Errorf("drop %.1f%%: critical alerts = %d, want %d", tc.drop, got, tc.critical)
+		}
+	}
+}
+
+func TestPctDropThresholdsEquity(t *testing.T) {
+	// Equities: 0.5% warn / 1.0% critical (Phase 2 EDA calibration).
+	for _, tc := range []struct {
+		drop     float64
+		warn     int
+		critical int
+	}{
+		{0.4, 0, 0},
+		{0.7, 1, 0},
+		{1.5, 1, 1},
+	} {
+		s := &sink{}
+		f := newFeeder(Defaults(), nil, s)
+		f.steady(100, 60, 10, 100)
+		f.ramp(100, 100*(1-tc.drop/100), 8, 10, 100)
+		if got := s.count(RulePctDrop, model.Warn); got != tc.warn {
+			t.Errorf("equity drop %.1f%%: warn = %d, want %d (%+v)", tc.drop, got, tc.warn, s.alerts)
+		}
+		if got := s.count(RulePctDrop, model.Critical); got != tc.critical {
+			t.Errorf("equity drop %.1f%%: critical = %d, want %d (%+v)", tc.drop, got, tc.critical, s.alerts)
+		}
+	}
+}
+
+func TestPctDropThresholdsFX(t *testing.T) {
+	// FX uses the same 2% / 3% ladder as crypto.
+	for _, tc := range []struct {
+		drop     float64
+		warn     int
+		critical int
+	}{
+		{1.9, 0, 0},
+		{2.2, 1, 0},
+		{3.5, 1, 1},
+	} {
+		s := &sink{}
+		f := newFeeder(Defaults(), nil, s)
+		f.sym, f.class, f.venue = "EURUSD", model.FX, "OANDA"
+		f.steady(1.10, 60, 10, 0)
+		f.ramp(1.10, 1.10*(1-tc.drop/100), 8, 10, 0)
+		if got := s.count(RulePctDrop, model.Warn); got != tc.warn {
+			t.Errorf("FX drop %.1f%%: warn = %d, want %d (%+v)", tc.drop, got, tc.warn, s.alerts)
+		}
+		if got := s.count(RulePctDrop, model.Critical); got != tc.critical {
+			t.Errorf("FX drop %.1f%%: critical = %d, want %d (%+v)", tc.drop, got, tc.critical, s.alerts)
 		}
 	}
 }
@@ -110,11 +161,27 @@ func TestDensityGate(t *testing.T) {
 	}
 }
 
-func TestSuppressionWindow(t *testing.T) {
+func TestSilenceEscalationWarnToCritical(t *testing.T) {
+	// Inside the 15 s silence window a warn may escalate to critical.
 	s := &sink{}
 	f := newFeeder(Defaults(), nil, s)
 	f.steady(100, 40, 10, 100)
-	f.ramp(100, 97.6, 3, 10, 100) // warn
+	f.ramp(100, 99.3, 3, 10, 100) // ~0.7%: equity warn only
+	if s.count(RulePctDrop, model.Warn) != 1 || s.count(RulePctDrop, model.Critical) != 0 {
+		t.Fatalf("expected warn only after 0.7%%: %+v", s.alerts)
+	}
+	f.ramp(99.3, 98.5, 3, 10, 100) // deepen to ~1.5%: critical inside 15 s
+	if s.count(RulePctDrop, model.Critical) != 1 {
+		t.Fatalf("expected warn->critical escalation inside silence: %+v", s.alerts)
+	}
+}
+
+func TestSuppressionWindow(t *testing.T) {
+	s := &sink{}
+	f := newFeeder(Defaults(), nil, s)
+	f.sym, f.class, f.venue = "BTCUSDT", model.Crypto, "BINANCE"
+	f.steady(100, 40, 10, 100)
+	f.ramp(100, 97.6, 3, 10, 100) // warn at 2.4% on crypto ladder
 	f.steady(97.6, 5, 10, 100)    // still 2.4 % down: suppressed
 	if n := s.count(RulePctDrop, ""); n != 1 {
 		t.Fatalf("inside 15 s: %d pct_drop alerts, want 1", n)
@@ -168,8 +235,8 @@ func TestZScoreSingleSpikeIgnored(t *testing.T) {
 
 func TestZScorePersistence(t *testing.T) {
 	// An accelerating bleed of 2, 5, 12 and 30 bp per second (0.49 % in
-	// total, far below pct_drop) on a quiet tape keeps |z| >= 4 for more
-	// than three consecutive seconds.
+	// total, just under the equity 0.5% pct_drop warn) on a quiet tape
+	// keeps |z| >= 4 for more than three consecutive seconds.
 	s := &sink{}
 	f := newFeeder(Defaults(), nil, s)
 	f.noise = 1e-5
@@ -191,6 +258,7 @@ func TestZScorePersistence(t *testing.T) {
 func TestZScoreConfirmsDrop(t *testing.T) {
 	s := &sink{}
 	f := newFeeder(Defaults(), nil, s)
+	f.sym, f.class, f.venue = "BTCUSDT", model.Crypto, "BINANCE"
 	f.steady(100, 70, 10, 100)
 	f.ramp(100, 97.5, 2, 10, 100) // fast 2.5 % drop: one or two big returns
 	f.steady(97.5, 2, 10, 100)

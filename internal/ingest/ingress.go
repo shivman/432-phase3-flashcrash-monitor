@@ -9,10 +9,10 @@ import (
 )
 
 // Ingress is the bounded channel between the socket reader and the worker
-// pool (10,000 ticks by default). It never blocks the reader: when the
-// channel is full, ticks are coalesced to the latest one per symbol and the
-// overwritten ones are counted as drops_backpressure. Memory is therefore
-// bounded by capacity + number of symbols, whatever the vendor sends.
+// pool (20,000 ticks by default, Phase 2 lock). It never blocks the reader:
+// when the channel is full, ticks are coalesced to the latest one per symbol
+// and the overwritten ones are counted as drops_backpressure. Memory is
+// therefore bounded by capacity + number of symbols, whatever the vendor sends.
 type Ingress struct {
 	C chan *model.Tick
 

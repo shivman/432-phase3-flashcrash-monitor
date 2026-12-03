@@ -44,12 +44,30 @@ type LatencySummary struct {
 	Reconnects      int     `json:"reconnects"`
 }
 
+// AgentNote is one row from serving.agent_notes (Phase 3 side layer).
+type AgentNote struct {
+	NoteID        string    `json:"note_id"`
+	AlertID       *string   `json:"alert_id,omitempty"`
+	CreatedAt     time.Time `json:"created_at"`
+	Symbol        string    `json:"symbol"`
+	AssetClass    string    `json:"asset_class"`
+	Label         string    `json:"label"`
+	FakeRisk      string    `json:"fake_risk"`
+	Reason        string    `json:"reason"`
+	RuleID        string    `json:"rule_id"`
+	Severity      string    `json:"severity"`
+	MetricValue   float64   `json:"metric_value"`
+	SourceAdapter string    `json:"source_adapter"`
+	BlackSwanNote string    `json:"black_swan_note"`
+}
+
 // Reader is the read side used by the API; *Queries implements it.
 type Reader interface {
 	Alerts(ctx context.Context, f AlertFilter) ([]model.Alert, error)
 	Windows(ctx context.Context, symbol string, since time.Time) ([]model.WindowStat, error)
 	Latency(ctx context.Context, since time.Time) ([]model.LatencyMetric, LatencySummary, error)
 	Venues(ctx context.Context) ([]Venue, error)
+	AgentNotes(ctx context.Context, since time.Time, symbol, label string, limit int) ([]AgentNote, error)
 	Ping(ctx context.Context) error
 }
 
@@ -152,6 +170,31 @@ func (q *Queries) Venues(ctx context.Context) ([]Venue, error) {
 		err := r.Scan(&v.VenueCode, &v.VenueName, &v.Address, &v.Lat, &v.Lon, &v.City, &v.Region, &v.CountryCode,
 			&v.Timezone, &v.Instruments, &v.Alerts24h)
 		return v, err
+	})
+}
+
+func (q *Queries) AgentNotes(ctx context.Context, since time.Time, symbol, label string, limit int) ([]AgentNote, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 100
+	}
+	rows, err := q.Pool.Query(ctx, `
+		SELECT note_id::text, alert_id::text, created_at, coalesce(symbol,''), coalesce(asset_class,''),
+		       label, fake_risk, reason, coalesce(rule_id,''), coalesce(severity,''),
+		       coalesce(metric_value,0), coalesce(source_adapter,''), coalesce(black_swan_note,'')
+		FROM serving.agent_notes
+		WHERE created_at >= $1
+		  AND ($2 = '' OR symbol = $2) AND ($3 = '' OR label = $3)
+		ORDER BY created_at DESC LIMIT $4`, since, symbol, label, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (AgentNote, error) {
+		var n AgentNote
+		var alertID *string
+		err := r.Scan(&n.NoteID, &alertID, &n.CreatedAt, &n.Symbol, &n.AssetClass, &n.Label, &n.FakeRisk,
+			&n.Reason, &n.RuleID, &n.Severity, &n.MetricValue, &n.SourceAdapter, &n.BlackSwanNote)
+		n.AlertID = alertID
+		return n, err
 	})
 }
 

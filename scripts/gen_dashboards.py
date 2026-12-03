@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the eight Grafana dashboards from the Phase 2 report (R1-R8).
+"""Generate Grafana dashboards R1-R9 for the Flash Crash Monitor.
 
 Run `python3 scripts/gen_dashboards.py` after editing; the JSON in
 grafana/dashboards/ is what Grafana provisions. Standard library only.
@@ -194,17 +194,23 @@ dashboards["r3-latency"] = dashboard(
 # ---------------------------------------------------------------- R4
 dashboards["r4-throughput"] = dashboard(
     "fcm-r4", "R4 · Throughput", time_from="now-15m",
-    desc="Accepted ticks per second by asset class (serving.latency_metrics).",
+    desc="Accepted ticks per second by asset class, plus back-pressure drops when the ingress queue fills.",
     panels=[
         panel("Ticks/s now (ALL)", "stat",
               [sql("""SELECT ticks_per_sec FROM serving.latency_metrics WHERE asset_class='ALL'
-                      ORDER BY metric_ts DESC LIMIT 1""")], 0, 0, 8, 5, unit="short"),
+                      ORDER BY metric_ts DESC LIMIT 1""")], 0, 0, 6, 5, unit="short"),
         panel("Peak ticks/s (range)", "stat",
               [sql("""SELECT max(ticks_per_sec) FROM serving.latency_metrics WHERE asset_class='ALL'
-                      AND $__timeFilter(metric_ts)""")], 8, 0, 8, 5),
+                      AND $__timeFilter(metric_ts)""")], 6, 0, 6, 5),
         panel("Ticks stored (range)", "stat",
               [sql("""SELECT count(*) FROM clean.ticks_clean WHERE $__timeFilter(ingest_ts)""")],
-              16, 0, 8, 5),
+              12, 0, 6, 5),
+        panel("Back-pressure drops (range)", "stat",
+              [sql("""SELECT coalesce(sum(drops_backpressure), 0) FROM serving.latency_metrics
+                      WHERE asset_class='ALL' AND $__timeFilter(metric_ts)""")],
+              18, 0, 6, 5,
+              desc="Ticks coalesced when the 20k ingress channel was full (also on Prometheus flashcrash_ingress_depth).",
+              thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 1}]),
         panel("Ticks/s by asset class (stacked)", "timeseries",
               [sql("""SELECT metric_ts AS time, asset_class AS metric, ticks_per_sec AS value
                       FROM serving.latency_metrics WHERE asset_class <> 'ALL' AND $__timeFilter(metric_ts)
@@ -320,11 +326,11 @@ dashboards["r7-demo-crash"] = dashboard(
                       ORDER BY price DESC LIMIT 1)
                       SELECT extract(epoch FROM (SELECT t FROM a) - (SELECT t FROM h)) AS seconds_from_peak""")],
               16, 0, 8, 5, unit="s",
-              desc="Seconds from the trailing 30 s high to the first alert (rule needs a 2% fall)."),
+              desc="Seconds from the trailing 30 s high to the first alert (equity warn 0.5%; FX/crypto 2%)."),
         panel("Max drawdown from 30 s high", "stat",
               [sql("""SELECT max(metric_value) FROM serving.alerts WHERE symbol='$symbol'
                       AND rule_id='pct_drop' AND $__timeFilter(alert_ts)""")], 16, 5, 8, 5, unit="percent",
-              thresholds=green_red(2, 3)),
+              thresholds=green_red(0.5, 1.0)),
         panel("Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash", "table",
               [sql("""SELECT alert_ts AS "time", rule_id, severity, round(trigger_price::numeric, 2) AS price,
                       round(metric_value::numeric, 3) AS value, threshold,
@@ -375,6 +381,44 @@ dashboards["r8-venue-map"] = dashboard(
                       string_agg(DISTINCT a.symbol, ', ') AS symbols
                       FROM serving.alerts a LEFT JOIN clean.instrument_ref i USING (symbol)
                       WHERE $__timeFilter(a.alert_ts) GROUP BY 1, 2 ORDER BY 1, 2""")], 0, 14, 24, 7),
+    ])
+
+# ---------------------------------------------------------------- R9 (Phase 3 agent / Black Swan side layer)
+dashboards["r9-agent-notes"] = dashboard(
+    "fcm-r9", "R9 · Agent / Black Swan Notes", refresh="5s", time_from="now-1h",
+    desc="Post-alert side layer (not hot path). Labels crash context, demo vs live, fake-risk review. "
+         "Awareness only: we detect extreme moves; we do not predict Black Swans (Ali, Nov 2026).",
+    panels=[
+        panel("Notes (range)", "stat",
+              [sql("SELECT count(*) FROM serving.agent_notes WHERE $__timeFilter(created_at)")],
+              0, 0, 6, 4),
+        panel("Demo simulated", "stat",
+              [sql("""SELECT count(*) FROM serving.agent_notes
+                      WHERE label='demo_simulated' AND $__timeFilter(created_at)""")],
+              6, 0, 6, 4),
+        panel("Tail / needs review", "stat",
+              [sql("""SELECT count(*) FROM serving.agent_notes
+                      WHERE label IN ('tail_event','needs_news_context','suspect_fake_risk')
+                      AND $__timeFilter(created_at)""")],
+              12, 0, 6, 4, thresholds=green_red(1, 5)),
+        panel("Fake-risk = review", "stat",
+              [sql("""SELECT count(*) FROM serving.agent_notes
+                      WHERE fake_risk='review' AND $__timeFilter(created_at)""")],
+              18, 0, 6, 4, thresholds=green_red(1, 3)),
+        panel("Recent agent notes (same as GET /api/v1/agent-notes)", "table",
+              [sql("""SELECT created_at AS "time", symbol, asset_class, label, fake_risk, rule_id, severity,
+                      round(metric_value::numeric, 3) AS metric, source_adapter, reason
+                      FROM serving.agent_notes WHERE $__timeFilter(created_at)
+                      ORDER BY created_at DESC LIMIT 200""")], 0, 4, 24, 10),
+        panel("Black Swan stance (project)", "table",
+              [sql("""SELECT DISTINCT black_swan_note AS stance
+                      FROM serving.agent_notes WHERE $__timeFilter(created_at)
+                      UNION ALL
+                      SELECT 'Black Swan awareness (Taleb): we detect extreme price moves from exchange ticks; '
+                             'we do not predict Black Swans. Agents may enrich context later; they must not '
+                             'invent ticks or trade automatically.'
+                      WHERE NOT EXISTS (SELECT 1 FROM serving.agent_notes WHERE $__timeFilter(created_at))""")],
+              0, 14, 24, 5),
     ])
 
 os.makedirs(OUT, exist_ok=True)

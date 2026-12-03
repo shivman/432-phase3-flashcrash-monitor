@@ -11,6 +11,8 @@ coverage.out
 *.zip
 bench/results/*.local.json
 .DS_Store
+__pycache__/
+*.pyc
 
 # local seed data
 seed/

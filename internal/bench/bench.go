@@ -141,7 +141,7 @@ func Scale(ctx context.Context, nSym int, tps float64, d time.Duration) Result {
 	time.Sleep(1500 * time.Millisecond) // drain and one more roll-up
 	p50s, p95s := latencyStats(sink)
 	return Result{Scenario: "scale", Params: map[string]any{"symbols": nSym, "ticks_per_symbol_per_sec": tps,
-		"target_ticks_per_sec": float64(nSym) * tps, "seconds": d.Seconds(), "workers": 8, "ingress_cap": 10000},
+		"target_ticks_per_sec": float64(nSym) * tps, "seconds": d.Seconds(), "workers": 8, "ingress_cap": 20000},
 		Metrics: map[string]any{"ticks_sent": sent, "ticks_processed": p.Accepted.Load(),
 			"achieved_ticks_per_sec": int(float64(p.Accepted.Load()) / d.Seconds()),
 			"drops_backpressure":     p.Ingress.Drops.Load(),
