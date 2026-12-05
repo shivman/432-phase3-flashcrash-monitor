@@ -1,7 +1,7 @@
 {
   "uid": "fcm-r9",
   "title": "R9 \u00b7 Agent / Black Swan Notes",
-  "description": "Post-alert side layer (not hot path). Labels crash context, demo vs live, fake-risk review. Awareness only: we detect extreme moves; we do not predict Black Swans (Ali, Nov 2026).",
+  "description": "Post-alert side layer (not hot path). Labels crash context, demo vs live, fake-risk review. Awareness only: we detect extreme moves; we do not predict Black Swans.",
   "tags": [
     "flashcrash",
     "msds432"

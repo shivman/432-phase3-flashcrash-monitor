@@ -1,7 +1,5 @@
-// Package agent is the Phase 3 side layer that runs AFTER an alert fires.
-// It does not replace Go rule detection and does not claim to predict
-// Black Swan events (Ali guidance, Nov 2026: interviews/reviews are enough
-// for the project; detection remains the graded path).
+// Package agent is the side layer that runs AFTER an alert fires.
+// It does not replace Go rule detection and does not predict Black Swan events.
 package agent
 
 import (
@@ -43,8 +41,7 @@ type Note struct {
 	BlackSwanNote string    `json:"black_swan_note"`
 }
 
-// BlackSwanAwareness is the fixed project stance from Ali's Canvas reply
-// (22 Nov 2026): awareness via Taleb interviews/reviews; not prediction.
+// BlackSwanAwareness is the project stance: detect extreme moves, do not predict them.
 const BlackSwanAwareness = "Black Swan awareness (Taleb): we detect extreme price moves from exchange ticks; we do not predict Black Swans. Agents may enrich context later; they must not invent ticks or trade automatically."
 
 // Classify turns an alert into an agent note. Pure function; safe for tests.
@@ -69,7 +66,7 @@ func Classify(a model.Alert) Note {
 	case strings.Contains(src, "sim"):
 		n.Label = LabelDemoSimulated
 		n.FakeRisk = FakeNone
-		n.Reason = "Alert came from the simulator (intentional demo crash). Not a live-market Black Swan; good for Phase 3 grading demos."
+		n.Reason = "Alert came from the simulator (intentional demonstration). Not a live-market Black Swan."
 	case a.RuleID == "zscore" && a.MetricValue <= -6:
 		n.Label = LabelTailEvent
 		n.FakeRisk = FakeReview
@@ -89,7 +86,7 @@ func Classify(a model.Alert) Note {
 	// Soft fake-risk flag for single-name critical without z confirmation detail.
 	if n.Label == LabelNeedsNewsContext && a.SourceAdapter != "" && !strings.Contains(src, "sim") {
 		n.FakeRisk = FakeReview
-		n.Reason += " Guardrail: flag for human review; do not auto-trade. Helps address fake/manipulated crash risk Ali raised."
+		n.Reason += " Flag for human review. Do not auto-trade."
 	}
 	return n
 }

@@ -1,6 +1,6 @@
 # Phase 3 results
 
-## Executive summary (for graders)
+## Executive summary
 
 The system meets the project bar on the simulator path:
 
@@ -14,7 +14,7 @@ The system meets the project bar on the simulator path:
    plus agent notes API; `go test -race` clean.
 5. **Storage**: COPY **17.8x** faster than INSERT; Parquet archive works.
 6. **Agent side layer**: post-alert notes in `serving.agent_notes` (R9); Black
-   Swan awareness only, no prediction claim (Ali, Nov 2026).
+   Swan awareness only, no prediction claim.
 
 Linux bench numbers: **3 Nov 2026 (IST)** on amd64, 8 vCPU, Go 1.27.3,
 simulator only (not live Finnhub). Raw output is in `bench/results/`.

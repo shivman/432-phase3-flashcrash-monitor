@@ -47,7 +47,7 @@ func TestCrashShape(t *testing.T) {
 }
 
 // TestDemoCrashTriggersAlerts runs the scripted scenario through the real
-// detector: the Week 10 demo must produce a critical pct_drop on NVDA.
+// detector: the demonstration must produce a critical pct_drop on NVDA.
 func TestDemoCrashTriggersAlerts(t *testing.T) {
 	reg := symbols.ForMarkets("equity")
 	g := NewGenerator(reg.All(), 7)

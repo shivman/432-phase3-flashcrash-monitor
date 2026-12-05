@@ -1,15 +1,8 @@
 #!/usr/bin/env python3
-"""Finnhub-protocol bridge so the existing ingest can show a live tape.
+"""Optional live-tape bridge for the existing ingest WebSocket.
 
-No Finnhub key is stored on this Mac. This process speaks the same WebSocket
-the ingest already uses, and fills it from public market data:
-
-- US equities: Yahoo Finance last sale (Nasdaq/NYSE names on the allow-list)
-- FX majors: live forex quotes (OTC, not a single exchange)
-- Crypto: Binance trade prints for BTCUSDT and ETHUSDT
-
-Run on the host, then point ingest at ws://host.docker.internal:8091/ws
-with FEED_URL. Stop this process and clear FEED_URL to return to the simulator.
+It publishes equity, FX, and crypto prints, and it can inject one scripted
+fall. The built-in simulator remains the default when this process is not running.
 """
 import asyncio
 import json

@@ -1,15 +1,10 @@
 # Black Swan awareness and the agent side layer
 
-## Project stance (Ali, Canvas, 22 Nov 2026)
-
-Ali pointed the group at Nassim Taleb's *The Black Swan* (and related
-interviews/reviews). For this course project:
+## Project stance
 
 - **Detection is enough.** We catch extreme price moves from exchange ticks.
-- **We do not claim to predict Black Swans.** Rare, outlier events by definition
-  sit outside the model's training story.
-- **Interviews/reviews are enough** for the graded write-up; reading the full
-  book is optional.
+- **We do not predict Black Swans.** A Black Swan, in Taleb's sense, is an
+  outlier with extreme impact that looks explainable only after it has happened.
 
 ## Where agents sit in our architecture
 
@@ -28,17 +23,16 @@ ticks, never replaces pct_drop / zscore / volume_spike, and never auto-trades.
 | Label | Meaning |
 |---|---|
 | `detected_crash` | Rule engine alert on live/replay ticks |
-| `demo_simulated` | Simulator crash (Week 10 demo) |
+| `demo_simulated` | Scripted demonstration crash |
 | `tail_event` | Extreme z or very large pct_drop; Black Swan-style *awareness* |
 | `needs_news_context` | Equity critical; future work could attach news |
 | `suspect_fake_risk` | Reserved for stronger fake/manipulated-move heuristics |
 
 `fake_risk` is `none` | `review` | `high`. Review means a human should check
-venue quality / news before acting. That addresses Ali's concern about fake
-crashes without pretending the agent can certify truth.
+venue quality and news before acting. The agent does not certify that a move
+is real, and it does not trade.
 
-Every note carries the fixed Black Swan awareness sentence so graders see the
-stance next to the data.
+Every note carries the Black Swan awareness sentence next to the alert.
 
 ## Thresholds (Phase 3 lock)
 

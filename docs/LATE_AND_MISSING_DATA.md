@@ -1,6 +1,6 @@
 # Late and missing data
 
-Phase 3 keeps the graded alert path honest when the feed hiccups.
+The alert path stays consistent when the feed hiccups.
 
 ## Reconnect + dedupe
 

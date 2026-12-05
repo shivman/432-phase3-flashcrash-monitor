@@ -42,7 +42,7 @@ func (s *memSink) snapshot() []model.Alert {
 	return out
 }
 
-// TestDemoCrashEndToEnd feeds the Week 10 NVDA script through the real
+// TestDemoCrashEndToEnd feeds the NVDA demonstration through the real
 // pipeline (ingress → 8 workers → dedupe → detector → sink) with no Redis
 // and no database. Graders can re-run this offline: go test ./internal/pipeline.
 func TestDemoCrashEndToEnd(t *testing.T) {

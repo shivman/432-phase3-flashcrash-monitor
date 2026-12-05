@@ -522,7 +522,7 @@ dashboards["r9-agent-notes"] = dashboard(
     "fcm-r9", "R9 · Agent / Black Swan Notes", refresh="5s", time_from="now-15m",
     variables=[market_var(), symbol_var()],
     desc="Post-alert side layer (not hot path). Labels crash context, demo vs live, fake-risk review. "
-         "Awareness only: we detect extreme moves; we do not predict Black Swans (Ali, Nov 2026).",
+         "Awareness only: we detect extreme moves; we do not predict Black Swans.",
     panels=[
         text_panel("Black Swan stance",
                    "**Detect, do not predict.** A Black Swan is an outlier with extreme impact that looks explainable only after it has happened. "

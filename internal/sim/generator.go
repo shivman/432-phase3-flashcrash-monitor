@@ -1,6 +1,6 @@
 // Package sim is the built-in market simulator. It serves the Finnhub
 // WebSocket protocol so the ingest service runs unmodified without an API
-// key, and it scripts the Week 10 demo crash: NVDA trades steadily for 60 s,
+// key, and it scripts a demonstration crash: NVDA trades steadily for 60 s,
 // then falls 3.5 % in 8 s on elevated volume.
 package sim
 

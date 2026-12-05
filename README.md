@@ -10,7 +10,7 @@ Live state and alerts go to **Redis**; history goes to **TimescaleDB** with a
 fake-risk notes (not on the hot path). Runs on one laptop with **Docker
 Compose**. Optional Kubernetes manifests are in `k8s/`.
 
-## What graders should see
+## What is in this folder
 
 | Deliverable | Where |
 |---|---|
@@ -23,11 +23,9 @@ Compose**. Optional Kubernetes manifests are in `k8s/`.
 | As-built architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | Black Swan + agents | [`docs/BLACK_SWAN_AND_AGENTS.md`](docs/BLACK_SWAN_AND_AGENTS.md) |
 | Late / missing data | [`docs/LATE_AND_MISSING_DATA.md`](docs/LATE_AND_MISSING_DATA.md) |
-| Week 10 talk script | [`WEEK10_DEMO_SCRIPT.md`](WEEK10_DEMO_SCRIPT.md) |
 | Slides | [`docs/Group3_Week10_Demo_Talk.pptx`](docs/Group3_Week10_Demo_Talk.pptx) |
-| Phase 3 notes | `docs/phase3/` |
 
-This folder is the Canvas submission. `make up` creates the database from `migrations/`. Video renders are not included. The product video is https://youtu.be/lbuEdxQn2k4.
+`make up` creates the database from `migrations/`.
 
 ## Quick start (demo without an API key)
 

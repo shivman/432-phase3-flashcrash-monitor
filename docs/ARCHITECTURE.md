@@ -1,8 +1,7 @@
 # As-built architecture (Phase 3)
 
-This matches what ships in `Project_Phase_3_Group3.zip`. The Phase 2 report
-described the same hybrid lambda-style design; Phase 3 implements US equities,
-FX, and crypto on one pipeline.
+Phase 3 implements the hybrid lambda design for US equities, FX, and crypto
+on one pipeline.
 
 ## Data path
 
