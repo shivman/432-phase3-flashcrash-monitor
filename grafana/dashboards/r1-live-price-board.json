@@ -10,7 +10,7 @@
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
-  "refresh": "1s",
+  "refresh": "5s",
   "time": {
     "from": "now-5m",
     "to": "now"
@@ -118,12 +118,55 @@
   },
   "links": [
     {
-      "title": "Flash Crash Monitor",
+      "title": "R1 Prices",
+      "type": "link",
+      "url": "/d/fcm-r1",
+      "icon": "dashboard",
+      "tooltip": "R1 Prices",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R2 Alerts",
+      "type": "link",
+      "url": "/d/fcm-r2",
+      "icon": "dashboard",
+      "tooltip": "R2 Alerts",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R7 Crash",
+      "type": "link",
+      "url": "/d/fcm-r7",
+      "icon": "dashboard",
+      "tooltip": "R7 Crash",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R9 Notes",
+      "type": "link",
+      "url": "/d/fcm-r9",
+      "icon": "dashboard",
+      "tooltip": "R9 Notes",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "All reports",
       "type": "dashboards",
       "tags": [
         "flashcrash"
       ],
-      "asDropdown": true
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
     }
   ],
   "panels": [
@@ -135,27 +178,27 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 4
+        "h": 3
       },
       "options": {
         "mode": "markdown",
-        "content": "**Pick a market, then a symbol.**\n\nStocks shows only the US names. Forex shows only the currency pairs. Crypto shows only Bitcoin and Ethereum. The table under the chart follows the same choice.\n\nThe price line is the tape. The card on the right is the same name in Redis. To watch a scripted fall, open **R7 \u00b7 Demo Crash Report**."
+        "content": "**Market, then symbol.** Stocks, forex, and crypto each list only their own names. The line is the tape. The number is the change in this window. The card under it is the same price in Redis. The buttons above keep this symbol: **R2 Alerts**, **R7 Crash**, **R9 Notes**."
       }
     },
     {
       "id": 2,
-      "title": "$symbol trade price (clean.ticks_clean)",
+      "title": "$symbol price",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "Red markers are alerts on this symbol.",
+      "description": "The line is the tape. A scripted fall is a cliff on this chart.",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 3,
         "w": 16,
-        "h": 10
+        "h": 11
       },
       "targets": [
         {
@@ -167,7 +210,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT exchange_ts AS time, price AS \"$symbol\" FROM clean.ticks_clean WHERE symbol = '$symbol' AND NOT is_duplicate AND $__timeFilter(exchange_ts) ORDER BY 1"
+          "rawSql": "WITH s AS ( SELECT exchange_ts, price FROM clean.ticks_clean WHERE symbol = '$symbol' AND NOT is_duplicate AND $__timeFilter(exchange_ts) ), b AS ( SELECT price AS base FROM s ORDER BY exchange_ts LIMIT 1 ) SELECT s.exchange_ts AS time, s.price AS \"$symbol\", b.base * 0.96 AS _axis_low, b.base * 1.02 AS _axis_high FROM s CROSS JOIN b ORDER BY 1"
         }
       ],
       "fieldConfig": {
@@ -180,13 +223,99 @@
             "spanNulls": true
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/_axis_/"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {}
     },
     {
       "id": 3,
-      "title": "$symbol live hash (Redis HGETALL price:$symbol)",
+      "title": "Change in this window",
+      "type": "stat",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "flashcrash-pg"
+      },
+      "description": "Last price versus the first price in the time window. The scripted fall is about -3.5%.",
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "flashcrash-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH s AS ( SELECT price, exchange_ts FROM clean.ticks_clean WHERE symbol='$symbol' AND NOT is_duplicate AND $__timeFilter(exchange_ts) ) SELECT round((100.0 * ( (SELECT price FROM s ORDER BY exchange_ts DESC LIMIT 1) - (SELECT price FROM s ORDER BY exchange_ts LIMIT 1) ) / nullif((SELECT price FROM s ORDER BY exchange_ts LIMIT 1), 0))::numeric, 2)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -1
+              },
+              {
+                "color": "green",
+                "value": -0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "title": "$symbol in Redis",
       "type": "table",
       "datasource": {
         "type": "redis-datasource",
@@ -195,9 +324,9 @@
       "description": "Read straight from the Redis speed layer, no database round-trip.",
       "gridPos": {
         "x": 16,
-        "y": 4,
+        "y": 7,
         "w": 8,
-        "h": 10
+        "h": 7
       },
       "targets": [
         {
@@ -219,19 +348,19 @@
       "options": {}
     },
     {
-      "id": 4,
-      "title": "Last price, all instruments",
+      "id": 5,
+      "title": "Last price, this market",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "pct_vs_30s_high is the pct_drop rule input (negative = below trailing high).",
+      "description": "One latest price per name in the market you picked.",
       "gridPos": {
         "x": 0,
         "y": 14,
         "w": 24,
-        "h": 24
+        "h": 12
       },
       "targets": [
         {
@@ -243,51 +372,12 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT DISTINCT ON (c.symbol) c.symbol, c.asset_class, c.venue, c.price, c.size, c.exchange_ts AS last_trade, round(extract(epoch FROM now() - c.ingest_ts)::numeric, 1) AS age_s, w.pct_change AS pct_vs_30s_high FROM clean.ticks_clean c LEFT JOIN LATERAL (SELECT pct_change FROM clean.symbol_window_stats s WHERE s.symbol = c.symbol ORDER BY window_end_ts DESC LIMIT 1) w ON true WHERE c.ingest_ts > now() - interval '2 minutes' AND NOT c.is_duplicate AND c.asset_class = '$market' ORDER BY c.symbol, c.exchange_ts DESC"
+          "rawSql": "SELECT i.symbol, i.asset_class, i.venue_code AS venue, t.price, t.size, t.exchange_ts AS last_trade, round(extract(epoch FROM now() - t.ingest_ts)::numeric, 1) AS age_s FROM clean.instrument_ref i JOIN LATERAL ( SELECT price, size, exchange_ts, ingest_ts FROM clean.ticks_clean c WHERE c.symbol = i.symbol AND c.exchange_ts > now() - interval '3 minutes' AND NOT c.is_duplicate ORDER BY c.exchange_ts DESC LIMIT 1 ) t ON true WHERE i.active AND i.asset_class = '$market' ORDER BY i.symbol"
         }
       ],
       "fieldConfig": {
         "defaults": {},
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "pct_vs_30s_high"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "orange",
-                      "value": -3
-                    },
-                    {
-                      "color": "transparent",
-                      "value": -2
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {}
     }

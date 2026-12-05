@@ -12,7 +12,7 @@
   "editable": true,
   "refresh": "5s",
   "time": {
-    "from": "now-1h",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {
@@ -26,7 +26,59 @@
     ]
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "market",
+        "label": "Market",
+        "type": "custom",
+        "query": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "definition": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "options": [
+          {
+            "selected": true,
+            "text": "Stocks",
+            "value": "equity"
+          },
+          {
+            "selected": false,
+            "text": "Forex",
+            "value": "fx"
+          },
+          {
+            "selected": false,
+            "text": "Crypto",
+            "value": "crypto"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Stocks",
+          "value": "equity"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "flashcrash-pg"
+        },
+        "query": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "current": {
+          "text": "NVDA",
+          "value": "NVDA"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      }
+    ]
   },
   "annotations": {
     "list": [
@@ -46,18 +98,76 @@
   },
   "links": [
     {
-      "title": "Flash Crash Monitor",
+      "title": "R1 Prices",
+      "type": "link",
+      "url": "/d/fcm-r1",
+      "icon": "dashboard",
+      "tooltip": "R1 Prices",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R2 Alerts",
+      "type": "link",
+      "url": "/d/fcm-r2",
+      "icon": "dashboard",
+      "tooltip": "R2 Alerts",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R7 Crash",
+      "type": "link",
+      "url": "/d/fcm-r7",
+      "icon": "dashboard",
+      "tooltip": "R7 Crash",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R9 Notes",
+      "type": "link",
+      "url": "/d/fcm-r9",
+      "icon": "dashboard",
+      "tooltip": "R9 Notes",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "All reports",
       "type": "dashboards",
       "tags": [
         "flashcrash"
       ],
-      "asDropdown": true
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
     }
   ],
   "panels": [
     {
-      "id": 44,
-      "title": "Notes (range)",
+      "id": 46,
+      "title": "Black Swan stance",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Detect, do not predict.** A Black Swan is an outlier with extreme impact that looks explainable only after it has happened. The agent writes this note after the alert. It does not invent ticks and it does not trade. A scripted fall is `demo_simulated`, and fake risk is `none`. A critical stock drop we did not script is `needs_news_context`, and fake risk is `review`."
+      }
+    },
+    {
+      "id": 47,
+      "title": "Notes for $symbol",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -66,7 +176,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -80,7 +190,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE $__timeFilter(created_at)"
+          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE symbol='$symbol' AND $__timeFilter(created_at)"
         }
       ],
       "fieldConfig": {
@@ -90,7 +200,7 @@
       "options": {}
     },
     {
-      "id": 45,
+      "id": 48,
       "title": "Demo simulated",
       "type": "stat",
       "datasource": {
@@ -100,7 +210,7 @@
       "description": "",
       "gridPos": {
         "x": 6,
-        "y": 0,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -114,7 +224,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE label='demo_simulated' AND $__timeFilter(created_at)"
+          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE symbol='$symbol' AND label='demo_simulated' AND $__timeFilter(created_at)"
         }
       ],
       "fieldConfig": {
@@ -124,8 +234,8 @@
       "options": {}
     },
     {
-      "id": 46,
-      "title": "Tail / needs review",
+      "id": 49,
+      "title": "Needs a person to review",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -134,7 +244,7 @@
       "description": "",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -148,7 +258,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE label IN ('tail_event','needs_news_context','suspect_fake_risk') AND $__timeFilter(created_at)"
+          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE symbol='$symbol' AND fake_risk='review' AND $__timeFilter(created_at)"
         }
       ],
       "fieldConfig": {
@@ -166,7 +276,7 @@
               },
               {
                 "color": "red",
-                "value": 5
+                "value": 1
               }
             ]
           }
@@ -176,8 +286,8 @@
       "options": {}
     },
     {
-      "id": 47,
-      "title": "Fake-risk = review",
+      "id": 50,
+      "title": "Tail events",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -186,7 +296,7 @@
       "description": "",
       "gridPos": {
         "x": 18,
-        "y": 0,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -200,7 +310,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE fake_risk='review' AND $__timeFilter(created_at)"
+          "rawSql": "SELECT count(*) FROM serving.agent_notes WHERE symbol='$symbol' AND label='tail_event' AND $__timeFilter(created_at)"
         }
       ],
       "fieldConfig": {
@@ -218,7 +328,7 @@
               },
               {
                 "color": "red",
-                "value": 3
+                "value": 1
               }
             ]
           }
@@ -228,8 +338,8 @@
       "options": {}
     },
     {
-      "id": 48,
-      "title": "Recent agent notes (same as GET /api/v1/agent-notes)",
+      "id": 51,
+      "title": "Notes for $symbol, newest first",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -238,9 +348,9 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 8,
         "w": 24,
-        "h": 10
+        "h": 12
       },
       "targets": [
         {
@@ -252,29 +362,51 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT created_at AS \"time\", symbol, asset_class, label, fake_risk, rule_id, severity, round(metric_value::numeric, 3) AS metric, source_adapter, reason FROM serving.agent_notes WHERE $__timeFilter(created_at) ORDER BY created_at DESC LIMIT 200"
+          "rawSql": "SELECT created_at AS \"time\", label, fake_risk, rule_id, severity, round(metric_value::numeric, 3) AS metric, reason FROM serving.agent_notes WHERE symbol='$symbol' AND $__timeFilter(created_at) ORDER BY created_at DESC LIMIT 100"
         }
       ],
       "fieldConfig": {
         "defaults": {},
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "severity"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "warn": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "info": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {}
-    },
-    {
-      "id": 46,
-      "title": "Black Swan stance (project)",
-      "type": "text",
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 24,
-        "h": 7
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**Detect, do not predict.**\n\nA Black Swan, in Taleb's sense, is an outlier with extreme impact that looks explainable only after it has happened. This project detects extreme price moves from exchange ticks. It does not predict Black Swans. The agent may add context after an alert. It must not invent ticks or trade.\n\nA scripted demonstration is labeled `demo_simulated`, and fake risk is `none`. A critical equity drop we did not script is labeled `needs_news_context`, and fake risk is `review`, so a person checks the tape before anyone treats it as a crisis."
-      }
     }
   ]
 }

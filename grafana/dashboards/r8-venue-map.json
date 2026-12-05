@@ -46,17 +46,60 @@
   },
   "links": [
     {
-      "title": "Flash Crash Monitor",
+      "title": "R1 Prices",
+      "type": "link",
+      "url": "/d/fcm-r1",
+      "icon": "dashboard",
+      "tooltip": "R1 Prices",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R2 Alerts",
+      "type": "link",
+      "url": "/d/fcm-r2",
+      "icon": "dashboard",
+      "tooltip": "R2 Alerts",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R7 Crash",
+      "type": "link",
+      "url": "/d/fcm-r7",
+      "icon": "dashboard",
+      "tooltip": "R7 Crash",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R9 Notes",
+      "type": "link",
+      "url": "/d/fcm-r9",
+      "icon": "dashboard",
+      "tooltip": "R9 Notes",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "All reports",
       "type": "dashboards",
       "tags": [
         "flashcrash"
       ],
-      "asDropdown": true
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
     }
   ],
   "panels": [
     {
-      "id": 41,
+      "id": 43,
       "title": "Alerts by listing venue",
       "type": "geomap",
       "datasource": {
@@ -171,7 +214,7 @@
       }
     },
     {
-      "id": 42,
+      "id": 44,
       "title": "Venue reference (venue_ref)",
       "type": "table",
       "datasource": {
@@ -205,7 +248,7 @@
       "options": {}
     },
     {
-      "id": 43,
+      "id": 45,
       "title": "Alerts by venue and severity (range)",
       "type": "table",
       "datasource": {

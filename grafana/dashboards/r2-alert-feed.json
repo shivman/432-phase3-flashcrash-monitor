@@ -1,7 +1,7 @@
 {
   "uid": "fcm-r2",
   "title": "R2 \u00b7 Alert Feed",
-  "description": "Every alert written to serving.alerts (the API also streams them over SSE).",
+  "description": "Alerts for the symbol picked above. The API also streams them over SSE.",
   "tags": [
     "flashcrash",
     "msds432"
@@ -12,7 +12,7 @@
   "editable": true,
   "refresh": "1s",
   "time": {
-    "from": "now-1h",
+    "from": "now-15m",
     "to": "now"
   },
   "timepicker": {
@@ -26,7 +26,59 @@
     ]
   },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "market",
+        "label": "Market",
+        "type": "custom",
+        "query": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "definition": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "options": [
+          {
+            "selected": true,
+            "text": "Stocks",
+            "value": "equity"
+          },
+          {
+            "selected": false,
+            "text": "Forex",
+            "value": "fx"
+          },
+          {
+            "selected": false,
+            "text": "Crypto",
+            "value": "crypto"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Stocks",
+          "value": "equity"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "flashcrash-pg"
+        },
+        "query": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "current": {
+          "text": "NVDA",
+          "value": "NVDA"
+        },
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      }
+    ]
   },
   "annotations": {
     "list": [
@@ -46,17 +98,75 @@
   },
   "links": [
     {
-      "title": "Flash Crash Monitor",
+      "title": "R1 Prices",
+      "type": "link",
+      "url": "/d/fcm-r1",
+      "icon": "dashboard",
+      "tooltip": "R1 Prices",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R2 Alerts",
+      "type": "link",
+      "url": "/d/fcm-r2",
+      "icon": "dashboard",
+      "tooltip": "R2 Alerts",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R7 Crash",
+      "type": "link",
+      "url": "/d/fcm-r7",
+      "icon": "dashboard",
+      "tooltip": "R7 Crash",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "R9 Notes",
+      "type": "link",
+      "url": "/d/fcm-r9",
+      "icon": "dashboard",
+      "tooltip": "R9 Notes",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "All reports",
       "type": "dashboards",
       "tags": [
         "flashcrash"
       ],
-      "asDropdown": true
+      "asDropdown": true,
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
     }
   ],
   "panels": [
     {
-      "id": 5,
+      "id": 6,
+      "title": "How to read this feed",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Alerts for the symbol you picked.** Rows appear after the fall. Orange is warn. Red is critical. `pct_drop` is the crash rule. `volume_spike` only says size jumped. The milliseconds are ingest to alert, inside this process."
+      }
+    },
+    {
+      "id": 7,
       "title": "Critical",
       "type": "stat",
       "datasource": {
@@ -66,7 +176,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 3,
         "w": 6,
         "h": 4
       },
@@ -80,7 +190,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.alerts WHERE severity='critical' AND $__timeFilter(alert_ts)"
+          "rawSql": "SELECT count(*) FROM serving.alerts WHERE symbol='$symbol' AND severity='critical' AND $__timeFilter(alert_ts)"
         }
       ],
       "fieldConfig": {
@@ -108,7 +218,7 @@
       "options": {}
     },
     {
-      "id": 6,
+      "id": 8,
       "title": "Warn",
       "type": "stat",
       "datasource": {
@@ -118,7 +228,7 @@
       "description": "",
       "gridPos": {
         "x": 6,
-        "y": 0,
+        "y": 3,
         "w": 6,
         "h": 4
       },
@@ -132,7 +242,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.alerts WHERE severity='warn' AND $__timeFilter(alert_ts)"
+          "rawSql": "SELECT count(*) FROM serving.alerts WHERE symbol='$symbol' AND severity='warn' AND $__timeFilter(alert_ts)"
         }
       ],
       "fieldConfig": {
@@ -156,7 +266,7 @@
       "options": {}
     },
     {
-      "id": 7,
+      "id": 9,
       "title": "Info (volume spikes)",
       "type": "stat",
       "datasource": {
@@ -166,7 +276,7 @@
       "description": "",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 3,
         "w": 6,
         "h": 4
       },
@@ -180,7 +290,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT count(*) FROM serving.alerts WHERE severity='info' AND $__timeFilter(alert_ts)"
+          "rawSql": "SELECT count(*) FROM serving.alerts WHERE symbol='$symbol' AND severity='info' AND $__timeFilter(alert_ts)"
         }
       ],
       "fieldConfig": {
@@ -190,7 +300,7 @@
       "options": {}
     },
     {
-      "id": 8,
+      "id": 10,
       "title": "Median ingest\u2192alert (ms)",
       "type": "stat",
       "datasource": {
@@ -200,7 +310,7 @@
       "description": "",
       "gridPos": {
         "x": 18,
-        "y": 0,
+        "y": 3,
         "w": 6,
         "h": 4
       },
@@ -214,11 +324,12 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms_ingest_to_alert) FROM serving.alerts WHERE $__timeFilter(alert_ts)"
+          "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms_ingest_to_alert) FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts)"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "noValue": "none yet",
           "unit": "ms",
           "thresholds": {
             "mode": "absolute",
@@ -243,8 +354,8 @@
       "options": {}
     },
     {
-      "id": 9,
-      "title": "Alert feed (newest first)",
+      "id": 11,
+      "title": "Alerts for $symbol, newest first",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -253,9 +364,9 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 7,
         "w": 24,
-        "h": 13
+        "h": 12
       },
       "targets": [
         {
@@ -267,7 +378,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT a.alert_ts AS \"time\", a.symbol, a.asset_class, i.venue_code AS venue, a.rule_id, a.severity, round(a.trigger_price::numeric, 4) AS price, round(a.metric_value::numeric, 3) AS value, a.threshold, round(a.latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms, round(a.latency_ms_event_to_alert::numeric, 1) AS event_to_alert_ms, a.source_adapter FROM serving.alerts a LEFT JOIN clean.instrument_ref i USING (symbol) WHERE $__timeFilter(a.alert_ts) ORDER BY a.alert_ts DESC LIMIT 500"
+          "rawSql": "SELECT a.alert_ts AS \"time\", a.rule_id, a.severity, round(a.trigger_price::numeric, 4) AS price, round(a.metric_value::numeric, 3) AS value, a.threshold, round(a.latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms FROM serving.alerts a WHERE a.symbol = '$symbol' AND $__timeFilter(a.alert_ts) ORDER BY a.alert_ts DESC LIMIT 200"
         }
       ],
       "fieldConfig": {
@@ -314,8 +425,8 @@
       "options": {}
     },
     {
-      "id": 10,
-      "title": "Alerts per minute by rule",
+      "id": 12,
+      "title": "$symbol alerts per minute by rule",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -324,7 +435,7 @@
       "description": "",
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 19,
         "w": 24,
         "h": 8
       },
@@ -338,7 +449,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "time_series",
-          "rawSql": "SELECT $__timeGroupAlias(alert_ts, '1m'), rule_id AS metric, count(*) AS value FROM serving.alerts WHERE $__timeFilter(alert_ts) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT $__timeGroupAlias(alert_ts, '1m'), rule_id AS metric, count(*) AS value FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts) GROUP BY 1, 2 ORDER BY 1"
         }
       ],
       "fieldConfig": {
