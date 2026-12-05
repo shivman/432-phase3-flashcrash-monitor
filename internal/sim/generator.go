@@ -5,6 +5,7 @@
 package sim
 
 import (
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"sync"
@@ -72,7 +73,9 @@ func (g *Generator) TriggerCrash(c Crash, now time.Time) bool {
 	}
 	c.start, c.from = now, st.price
 	st.crash = &c
-	g.Log = append(g.Log, now.UTC().Format(time.RFC3339)+" crash "+st.in.Symbol)
+	g.Log = append(g.Log, fmt.Sprintf(
+		"%s scripted fall %s by %.1f%% over %s, from %.4f. Other names stay on the normal tape. This is not a real market crash.",
+		now.UTC().Format(time.RFC3339), st.in.Symbol, c.Pct, c.Over, c.from))
 	return true
 }
 

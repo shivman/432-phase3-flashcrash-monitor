@@ -56,7 +56,7 @@
   ],
   "panels": [
     {
-      "id": 4,
+      "id": 5,
       "title": "Critical",
       "type": "stat",
       "datasource": {
@@ -108,7 +108,7 @@
       "options": {}
     },
     {
-      "id": 5,
+      "id": 6,
       "title": "Warn",
       "type": "stat",
       "datasource": {
@@ -156,7 +156,7 @@
       "options": {}
     },
     {
-      "id": 6,
+      "id": 7,
       "title": "Info (volume spikes)",
       "type": "stat",
       "datasource": {
@@ -190,7 +190,7 @@
       "options": {}
     },
     {
-      "id": 7,
+      "id": 8,
       "title": "Median ingest\u2192alert (ms)",
       "type": "stat",
       "datasource": {
@@ -243,7 +243,7 @@
       "options": {}
     },
     {
-      "id": 8,
+      "id": 9,
       "title": "Alert feed (newest first)",
       "type": "table",
       "datasource": {
@@ -314,7 +314,7 @@
       "options": {}
     },
     {
-      "id": 9,
+      "id": 10,
       "title": "Alerts per minute by rule",
       "type": "timeseries",
       "datasource": {

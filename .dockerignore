@@ -5,3 +5,6 @@ bin
 *.zip
 *.parquet
 coverage.out
+docs/video
+*.mp4
+*.webm

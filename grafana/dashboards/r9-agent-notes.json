@@ -56,7 +56,7 @@
   ],
   "panels": [
     {
-      "id": 41,
+      "id": 44,
       "title": "Notes (range)",
       "type": "stat",
       "datasource": {
@@ -90,7 +90,7 @@
       "options": {}
     },
     {
-      "id": 42,
+      "id": 45,
       "title": "Demo simulated",
       "type": "stat",
       "datasource": {
@@ -124,7 +124,7 @@
       "options": {}
     },
     {
-      "id": 43,
+      "id": 46,
       "title": "Tail / needs review",
       "type": "stat",
       "datasource": {
@@ -176,7 +176,7 @@
       "options": {}
     },
     {
-      "id": 44,
+      "id": 47,
       "title": "Fake-risk = review",
       "type": "stat",
       "datasource": {
@@ -228,7 +228,7 @@
       "options": {}
     },
     {
-      "id": 45,
+      "id": 48,
       "title": "Recent agent notes (same as GET /api/v1/agent-notes)",
       "type": "table",
       "datasource": {
@@ -264,36 +264,17 @@
     {
       "id": 46,
       "title": "Black Swan stance (project)",
-      "type": "table",
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "flashcrash-pg"
-      },
-      "description": "",
+      "type": "text",
       "gridPos": {
         "x": 0,
         "y": 14,
         "w": 24,
-        "h": 5
+        "h": 7
       },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "flashcrash-pg"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "format": "table",
-          "rawSql": "SELECT DISTINCT black_swan_note AS stance FROM serving.agent_notes WHERE $__timeFilter(created_at) UNION ALL SELECT 'Black Swan awareness (Taleb): we detect extreme price moves from exchange ticks; ' 'we do not predict Black Swans. Agents may enrich context later; they must not ' 'invent ticks or trade automatically.' WHERE NOT EXISTS (SELECT 1 FROM serving.agent_notes WHERE $__timeFilter(created_at))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {}
+      "options": {
+        "mode": "markdown",
+        "content": "**Detect, do not predict.**\n\nA Black Swan, in Taleb's sense, is an outlier with extreme impact that looks explainable only after it has happened. This project detects extreme price moves from exchange ticks. It does not predict Black Swans. The agent may add context after an alert. It must not invent ticks or trade.\n\nA scripted demonstration is labeled `demo_simulated`, and fake risk is `none`. A critical equity drop we did not script is labeled `needs_news_context`, and fake risk is `review`, so a person checks the tape before anyone treats it as a crisis."
+      }
     }
   ]
 }

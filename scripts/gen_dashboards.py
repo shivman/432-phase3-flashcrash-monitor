@@ -50,12 +50,64 @@ def green_red(warn, crit):
             {"color": "red", "value": crit}]
 
 
-SYMBOL_VAR = {
-    "name": "symbol", "label": "Symbol", "type": "query", "datasource": PG,
-    "query": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
-    "definition": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
-    "current": {"text": "NVDA", "value": "NVDA"}, "refresh": 1, "includeAll": False, "multi": False,
-}
+def market_var():
+    """First dropdown. The symbol list below it is limited to this market."""
+    options = [
+        {"selected": True, "text": "Stocks", "value": "equity"},
+        {"selected": False, "text": "Forex", "value": "fx"},
+        {"selected": False, "text": "Crypto", "value": "crypto"},
+    ]
+    query = "Stocks : equity,Forex : fx,Crypto : crypto"
+    return {
+        "name": "market", "label": "Market", "type": "custom", "query": query,
+        "definition": query, "options": options,
+        "current": {"selected": True, "text": "Stocks", "value": "equity"},
+        "includeAll": False, "multi": False, "hide": 0,
+    }
+
+
+def symbol_var():
+    q = ("SELECT symbol FROM clean.instrument_ref "
+         "WHERE active AND asset_class = '$market' ORDER BY symbol")
+    return {
+        "name": "symbol", "label": "Symbol", "type": "query", "datasource": PG,
+        "query": q, "definition": q,
+        "current": {"text": "NVDA", "value": "NVDA"},
+        "refresh": 1, "includeAll": False, "multi": False, "sort": 1,
+    }
+
+
+def text_panel(title, markdown, x, y, w, h):
+    return {
+        "id": nid(), "title": title, "type": "text",
+        "gridPos": {"x": x, "y": y, "w": w, "h": h},
+        "options": {"mode": "markdown", "content": markdown},
+    }
+
+
+R1_GUIDE = (
+    "**Pick a market, then a symbol.**\n\n"
+    "Stocks shows only the US names. Forex shows only the currency pairs. "
+    "Crypto shows only Bitcoin and Ethereum. The table under the chart follows the same choice.\n\n"
+    "The price line is the tape. The card on the right is the same name in Redis. "
+    "To watch a scripted fall, open **R7 · Demo Crash Report**."
+)
+
+R7_GUIDE = (
+    "**This is the crash simulator.** It does not wait for a real crash, and the fall you see is not a real market crash.\n\n"
+    "1. Set **Market**. The symbol list then shows only that market.\n"
+    "2. Set **Symbol**. The usual stock is NVDA. Forex uses names such as EURUSD. Crypto uses BTCUSDT or ETHUSDT.\n"
+    "3. Run the fall for the symbol you picked. On the live board:\n\n"
+    "`curl -s -X POST \"http://127.0.0.1:8092/crash?symbol=${symbol}\"`\n\n"
+    "On the built-in simulator, when the live bridge is not running:\n\n"
+    "`make demo-crash SYMBOL=${symbol}`\n\n"
+    "4. The chosen name falls **3.5% over 8 seconds**. Trade size is larger during the fall. Every other name stays on its normal tape.\n"
+    "5. Read the chart, then the table from the oldest row.\n\n"
+    "**What an alert means.** Stocks warn at 0.5% below the 30-second high and go critical at 1%. "
+    "Forex and crypto warn at 2% and go critical at 3%. A volume spike is information, not the crash rule. "
+    "Ingest-to-alert is the clock inside this process. The trip from the exchange is not in that number. "
+    "Because the fall is scripted, the note on R9 says `demo_simulated`."
+)
 
 
 def dashboard(uid, title, panels, refresh="5s", time_from="now-15m", variables=None,
@@ -88,18 +140,19 @@ dashboards = {}
 # ---------------------------------------------------------------- R1
 dashboards["r1-live-price-board"] = dashboard(
     "fcm-r1", "R1 · Live Price Board", refresh="1s", time_from="now-5m",
-    variables=[SYMBOL_VAR], annotations=[ALERT_ANNOTATION],
+    variables=[market_var(), symbol_var()], annotations=[ALERT_ANNOTATION],
     desc="Speed layer view: last trade per symbol (Redis price:* hashes) and the $symbol tape.",
     panels=[
+        text_panel("How to use this board", R1_GUIDE, 0, 0, 24, 4),
         panel("$symbol trade price (clean.ticks_clean)", "timeseries",
               [sql("""SELECT exchange_ts AS time, price AS "$symbol" FROM clean.ticks_clean
                       WHERE symbol = '$symbol' AND NOT is_duplicate AND $__timeFilter(exchange_ts)
-                      ORDER BY 1""", "time_series")], 0, 0, 16, 10, unit="currencyUSD", decimals=2,
+                      ORDER BY 1""", "time_series")], 0, 4, 16, 10, unit="currencyUSD", decimals=2,
               custom={"lineWidth": 2, "showPoints": "never", "spanNulls": True},
               desc="Red markers are alerts on this symbol."),
         panel("$symbol live hash (Redis HGETALL price:$symbol)", "table",
               [{"refId": "A", "datasource": RD, "type": "command", "command": "hgetall",
-                "keyName": "price:$symbol", "query": ""}], 16, 0, 8, 10, ds=RD,
+                "keyName": "price:$symbol", "query": ""}], 16, 4, 8, 10, ds=RD,
               desc="Read straight from the Redis speed layer, no database round-trip."),
         panel("Last price, all instruments", "table",
               [sql("""SELECT DISTINCT ON (c.symbol) c.symbol, c.asset_class, c.venue, c.price,
@@ -110,7 +163,8 @@ dashboards["r1-live-price-board"] = dashboard(
                       LEFT JOIN LATERAL (SELECT pct_change FROM clean.symbol_window_stats s
                          WHERE s.symbol = c.symbol ORDER BY window_end_ts DESC LIMIT 1) w ON true
                       WHERE c.ingest_ts > now() - interval '2 minutes' AND NOT c.is_duplicate
-                      ORDER BY c.symbol, c.exchange_ts DESC""")], 0, 10, 24, 24,
+                        AND c.asset_class = '$market'
+                      ORDER BY c.symbol, c.exchange_ts DESC""")], 0, 14, 24, 24,
               overrides=[{"matcher": {"id": "byName", "options": "pct_vs_30s_high"},
                           "properties": [{"id": "unit", "value": "percent"},
                                          {"id": "custom.cellOptions", "value": {"type": "color-background"}},
@@ -266,7 +320,8 @@ dashboards["r5-health"] = dashboard(
 
 # ---------------------------------------------------------------- R6
 dashboards["r6-session-eda"] = dashboard(
-    "fcm-r6", "R6 · Session EDA", refresh="1m", time_from="now-1h", variables=[SYMBOL_VAR],
+    "fcm-r6", "R6 · Session EDA", refresh="1m", time_from="now-1h",
+    variables=[market_var(), symbol_var()],
     desc="Exploratory charts over clean.ticks_clean and clean.symbol_window_stats (batch view).",
     panels=[
         panel("$symbol: last price and % vs trailing 30 s high", "timeseries",
@@ -311,32 +366,43 @@ dashboards["r6-session-eda"] = dashboard(
 # ---------------------------------------------------------------- R7
 dashboards["r7-demo-crash"] = dashboard(
     "fcm-r7", "R7 · Demo Crash Report", refresh="5s", time_from="now-15m",
-    variables=[dict(SYMBOL_VAR)], annotations=[ALERT_ANNOTATION],
-    desc="Week 10 demo: the simulator crashes $symbol; this shows the fall and every alert it raised.",
+    variables=[market_var(), symbol_var()], annotations=[ALERT_ANNOTATION],
+    desc="Scripted crash simulator. The chosen symbol falls 3.5% in 8 seconds. This is not a real market crash.",
     panels=[
+        text_panel("How this crash simulator works", R7_GUIDE, 0, 0, 24, 10),
         panel("$symbol price through the crash", "timeseries",
               [sql("""SELECT exchange_ts AS time, price FROM clean.ticks_clean WHERE symbol='$symbol'
                       AND NOT is_duplicate AND $__timeFilter(exchange_ts) ORDER BY 1""", "time_series")],
-              0, 0, 16, 10, unit="currencyUSD", decimals=2, custom={"showPoints": "never", "lineWidth": 2}),
-        panel("From trailing 30 s high to first alert", "stat",
+              0, 10, 16, 10, unit="currencyUSD", decimals=2,
+              custom={"showPoints": "never", "lineWidth": 2},
+              desc="A steady line, then a cliff, is the scripted 3.5% fall over 8 seconds. Other names are not on this chart."),
+        panel("Seconds from the 30 s high to the first alert", "stat",
               [sql("""WITH a AS (SELECT min(alert_ts) t FROM serving.alerts WHERE symbol='$symbol'
                       AND source_adapter='simulator' AND $__timeFilter(alert_ts)),
                       h AS (SELECT exchange_ts t FROM clean.ticks_clean WHERE symbol='$symbol'
                       AND exchange_ts BETWEEN (SELECT t FROM a) - interval '30 seconds' AND (SELECT t FROM a)
                       ORDER BY price DESC LIMIT 1)
                       SELECT extract(epoch FROM (SELECT t FROM a) - (SELECT t FROM h)) AS seconds_from_peak""")],
-              16, 0, 8, 5, unit="s",
-              desc="Seconds from the trailing 30 s high to the first alert (equity warn 0.5%; FX/crypto 2%)."),
-        panel("Max drawdown from 30 s high", "stat",
+              16, 10, 8, 5, unit="s",
+              desc="How long the fall ran before the first alert. Stocks can alert at 0.5%. Forex and crypto alert at 2%."),
+        panel("Largest percent drop alert", "stat",
               [sql("""SELECT max(metric_value) FROM serving.alerts WHERE symbol='$symbol'
-                      AND rule_id='pct_drop' AND $__timeFilter(alert_ts)""")], 16, 5, 8, 5, unit="percent",
-              thresholds=green_red(0.5, 1.0)),
-        panel("Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash", "table",
-              [sql("""SELECT alert_ts AS "time", rule_id, severity, round(trigger_price::numeric, 2) AS price,
-                      round(metric_value::numeric, 3) AS value, threshold,
-                      round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms, source_adapter
+                      AND rule_id='pct_drop' AND $__timeFilter(alert_ts)""")], 16, 15, 8, 5, unit="percent",
+              thresholds=green_red(0.5, 1.0),
+              desc="The deepest percent-drop alert in this window. Warn is orange. Critical is red."),
+        panel("Alerts for $symbol, oldest first", "table",
+              [sql("""SELECT alert_ts AS "time", rule_id AS rule, severity,
+                      round(trigger_price::numeric, 2) AS price,
+                      round(metric_value::numeric, 3) AS drop_or_score, threshold,
+                      round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms
                       FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts)
-                      ORDER BY alert_ts""")], 0, 10, 24, 9),
+                      ORDER BY alert_ts""")], 0, 20, 24, 9,
+              desc="Read from the top. A volume spike is information. Percent-drop warn comes before percent-drop critical."),
+        text_panel("How to read the rows",
+                   "**rule** is which check fired. `pct_drop` is the crash rule. `zscore` confirms the move is extreme. `volume_spike` only says size jumped.\n\n"
+                   "**severity** is info, warn, or critical. Stocks: warn at 0.5%, critical at 1%, inside 30 seconds. Forex and crypto: warn at 2%, critical at 3%.\n\n"
+                   "**ingest_to_alert_ms** is milliseconds inside this process. A scripted fall is labeled `demo_simulated` on R9. A fall we did not script would be marked for a person to review.",
+                   0, 29, 24, 6),
     ])
 
 # ---------------------------------------------------------------- R8
@@ -410,15 +476,18 @@ dashboards["r9-agent-notes"] = dashboard(
                       round(metric_value::numeric, 3) AS metric, source_adapter, reason
                       FROM serving.agent_notes WHERE $__timeFilter(created_at)
                       ORDER BY created_at DESC LIMIT 200""")], 0, 4, 24, 10),
-        panel("Black Swan stance (project)", "table",
-              [sql("""SELECT DISTINCT black_swan_note AS stance
-                      FROM serving.agent_notes WHERE $__timeFilter(created_at)
-                      UNION ALL
-                      SELECT 'Black Swan awareness (Taleb): we detect extreme price moves from exchange ticks; '
-                             'we do not predict Black Swans. Agents may enrich context later; they must not '
-                             'invent ticks or trade automatically.'
-                      WHERE NOT EXISTS (SELECT 1 FROM serving.agent_notes WHERE $__timeFilter(created_at))""")],
-              0, 14, 24, 5),
+        {
+            "id": 46, "title": "Black Swan stance (project)", "type": "text",
+            "gridPos": {"x": 0, "y": 14, "w": 24, "h": 7},
+            "options": {"mode": "markdown", "content":
+                        "**Detect, do not predict.**\n\n"
+                        "A Black Swan, in Taleb's sense, is an outlier with extreme impact that looks explainable only after it has happened. "
+                        "This project detects extreme price moves from exchange ticks. It does not predict Black Swans. "
+                        "The agent may add context after an alert. It must not invent ticks or trade.\n\n"
+                        "A scripted demonstration is labeled `demo_simulated`, and fake risk is `none`. "
+                        "A critical equity drop we did not script is labeled `needs_news_context`, and fake risk is `review`, "
+                        "so a person checks the tape before anyone treats it as a crisis."},
+        },
     ])
 
 os.makedirs(OUT, exist_ok=True)

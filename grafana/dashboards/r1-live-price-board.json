@@ -28,6 +28,38 @@
   "templating": {
     "list": [
       {
+        "name": "market",
+        "label": "Market",
+        "type": "custom",
+        "query": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "definition": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "options": [
+          {
+            "selected": true,
+            "text": "Stocks",
+            "value": "equity"
+          },
+          {
+            "selected": false,
+            "text": "Forex",
+            "value": "fx"
+          },
+          {
+            "selected": false,
+            "text": "Crypto",
+            "value": "crypto"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Stocks",
+          "value": "equity"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
         "name": "symbol",
         "label": "Symbol",
         "type": "query",
@@ -35,15 +67,16 @@
           "type": "grafana-postgresql-datasource",
           "uid": "flashcrash-pg"
         },
-        "query": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
-        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
+        "query": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
         "current": {
           "text": "NVDA",
           "value": "NVDA"
         },
         "refresh": 1,
         "includeAll": false,
-        "multi": false
+        "multi": false,
+        "sort": 1
       }
     ]
   },
@@ -96,6 +129,21 @@
   "panels": [
     {
       "id": 1,
+      "title": "How to use this board",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Pick a market, then a symbol.**\n\nStocks shows only the US names. Forex shows only the currency pairs. Crypto shows only Bitcoin and Ethereum. The table under the chart follows the same choice.\n\nThe price line is the tape. The card on the right is the same name in Redis. To watch a scripted fall, open **R7 \u00b7 Demo Crash Report**."
+      }
+    },
+    {
+      "id": 2,
       "title": "$symbol trade price (clean.ticks_clean)",
       "type": "timeseries",
       "datasource": {
@@ -105,7 +153,7 @@
       "description": "Red markers are alerts on this symbol.",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 4,
         "w": 16,
         "h": 10
       },
@@ -137,7 +185,7 @@
       "options": {}
     },
     {
-      "id": 2,
+      "id": 3,
       "title": "$symbol live hash (Redis HGETALL price:$symbol)",
       "type": "table",
       "datasource": {
@@ -147,7 +195,7 @@
       "description": "Read straight from the Redis speed layer, no database round-trip.",
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 4,
         "w": 8,
         "h": 10
       },
@@ -171,7 +219,7 @@
       "options": {}
     },
     {
-      "id": 3,
+      "id": 4,
       "title": "Last price, all instruments",
       "type": "table",
       "datasource": {
@@ -181,7 +229,7 @@
       "description": "pct_vs_30s_high is the pct_drop rule input (negative = below trailing high).",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 14,
         "w": 24,
         "h": 24
       },
@@ -195,7 +243,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT DISTINCT ON (c.symbol) c.symbol, c.asset_class, c.venue, c.price, c.size, c.exchange_ts AS last_trade, round(extract(epoch FROM now() - c.ingest_ts)::numeric, 1) AS age_s, w.pct_change AS pct_vs_30s_high FROM clean.ticks_clean c LEFT JOIN LATERAL (SELECT pct_change FROM clean.symbol_window_stats s WHERE s.symbol = c.symbol ORDER BY window_end_ts DESC LIMIT 1) w ON true WHERE c.ingest_ts > now() - interval '2 minutes' AND NOT c.is_duplicate ORDER BY c.symbol, c.exchange_ts DESC"
+          "rawSql": "SELECT DISTINCT ON (c.symbol) c.symbol, c.asset_class, c.venue, c.price, c.size, c.exchange_ts AS last_trade, round(extract(epoch FROM now() - c.ingest_ts)::numeric, 1) AS age_s, w.pct_change AS pct_vs_30s_high FROM clean.ticks_clean c LEFT JOIN LATERAL (SELECT pct_change FROM clean.symbol_window_stats s WHERE s.symbol = c.symbol ORDER BY window_end_ts DESC LIMIT 1) w ON true WHERE c.ingest_ts > now() - interval '2 minutes' AND NOT c.is_duplicate AND c.asset_class = '$market' ORDER BY c.symbol, c.exchange_ts DESC"
         }
       ],
       "fieldConfig": {

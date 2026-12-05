@@ -1,7 +1,7 @@
 {
   "uid": "fcm-r7",
   "title": "R7 \u00b7 Demo Crash Report",
-  "description": "Week 10 demo: the simulator crashes $symbol; this shows the fall and every alert it raised.",
+  "description": "Scripted crash simulator. The chosen symbol falls 3.5% in 8 seconds. This is not a real market crash.",
   "tags": [
     "flashcrash",
     "msds432"
@@ -28,6 +28,38 @@
   "templating": {
     "list": [
       {
+        "name": "market",
+        "label": "Market",
+        "type": "custom",
+        "query": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "definition": "Stocks : equity,Forex : fx,Crypto : crypto",
+        "options": [
+          {
+            "selected": true,
+            "text": "Stocks",
+            "value": "equity"
+          },
+          {
+            "selected": false,
+            "text": "Forex",
+            "value": "fx"
+          },
+          {
+            "selected": false,
+            "text": "Crypto",
+            "value": "crypto"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "Stocks",
+          "value": "equity"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
         "name": "symbol",
         "label": "Symbol",
         "type": "query",
@@ -35,15 +67,16 @@
           "type": "grafana-postgresql-datasource",
           "uid": "flashcrash-pg"
         },
-        "query": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
-        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active ORDER BY symbol",
+        "query": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
+        "definition": "SELECT symbol FROM clean.instrument_ref WHERE active AND asset_class = '$market' ORDER BY symbol",
         "current": {
           "text": "NVDA",
           "value": "NVDA"
         },
         "refresh": 1,
         "includeAll": false,
-        "multi": false
+        "multi": false,
+        "sort": 1
       }
     ]
   },
@@ -95,17 +128,32 @@
   ],
   "panels": [
     {
-      "id": 34,
+      "id": 35,
+      "title": "How this crash simulator works",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**This is the crash simulator.** It does not wait for a real crash, and the fall you see is not a real market crash.\n\n1. Set **Market**. The symbol list then shows only that market.\n2. Set **Symbol**. The usual stock is NVDA. Forex uses names such as EURUSD. Crypto uses BTCUSDT or ETHUSDT.\n3. Run the fall for the symbol you picked. On the live board:\n\n`curl -s -X POST \"http://127.0.0.1:8092/crash?symbol=${symbol}\"`\n\nOn the built-in simulator, when the live bridge is not running:\n\n`make demo-crash SYMBOL=${symbol}`\n\n4. The chosen name falls **3.5% over 8 seconds**. Trade size is larger during the fall. Every other name stays on its normal tape.\n5. Read the chart, then the table from the oldest row.\n\n**What an alert means.** Stocks warn at 0.5% below the 30-second high and go critical at 1%. Forex and crypto warn at 2% and go critical at 3%. A volume spike is information, not the crash rule. Ingest-to-alert is the clock inside this process. The trip from the exchange is not in that number. Because the fall is scripted, the note on R9 says `demo_simulated`."
+      }
+    },
+    {
+      "id": 36,
       "title": "$symbol price through the crash",
       "type": "timeseries",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "",
+      "description": "A steady line, then a cliff, is the scripted 3.5% fall over 8 seconds. Other names are not on this chart.",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 10,
         "w": 16,
         "h": 10
       },
@@ -136,17 +184,17 @@
       "options": {}
     },
     {
-      "id": 35,
-      "title": "From trailing 30 s high to first alert",
+      "id": 37,
+      "title": "Seconds from the 30 s high to the first alert",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "Seconds from the trailing 30 s high to the first alert (equity warn 0.5%; FX/crypto 2%).",
+      "description": "How long the fall ran before the first alert. Stocks can alert at 0.5%. Forex and crypto alert at 2%.",
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 10,
         "w": 8,
         "h": 5
       },
@@ -172,17 +220,17 @@
       "options": {}
     },
     {
-      "id": 36,
-      "title": "Max drawdown from 30 s high",
+      "id": 38,
+      "title": "Largest percent drop alert",
       "type": "stat",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "",
+      "description": "The deepest percent-drop alert in this window. Warn is orange. Critical is red.",
       "gridPos": {
         "x": 16,
-        "y": 5,
+        "y": 15,
         "w": 8,
         "h": 5
       },
@@ -225,17 +273,17 @@
       "options": {}
     },
     {
-      "id": 37,
-      "title": "Alerts raised for $symbol (oldest first), same rows as GET /api/v1/demo-crash",
+      "id": 39,
+      "title": "Alerts for $symbol, oldest first",
       "type": "table",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "flashcrash-pg"
       },
-      "description": "",
+      "description": "Read from the top. A volume spike is information. Percent-drop warn comes before percent-drop critical.",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 20,
         "w": 24,
         "h": 9
       },
@@ -249,7 +297,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT alert_ts AS \"time\", rule_id, severity, round(trigger_price::numeric, 2) AS price, round(metric_value::numeric, 3) AS value, threshold, round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms, source_adapter FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts) ORDER BY alert_ts"
+          "rawSql": "SELECT alert_ts AS \"time\", rule_id AS rule, severity, round(trigger_price::numeric, 2) AS price, round(metric_value::numeric, 3) AS drop_or_score, threshold, round(latency_ms_ingest_to_alert::numeric, 3) AS ingest_to_alert_ms FROM serving.alerts WHERE symbol='$symbol' AND $__timeFilter(alert_ts) ORDER BY alert_ts"
         }
       ],
       "fieldConfig": {
@@ -257,6 +305,21 @@
         "overrides": []
       },
       "options": {}
+    },
+    {
+      "id": 40,
+      "title": "How to read the rows",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 6
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**rule** is which check fired. `pct_drop` is the crash rule. `zscore` confirms the move is extreme. `volume_spike` only says size jumped.\n\n**severity** is info, warn, or critical. Stocks: warn at 0.5%, critical at 1%, inside 30 seconds. Forex and crypto: warn at 2%, critical at 3%.\n\n**ingest_to_alert_ms** is milliseconds inside this process. A scripted fall is labeled `demo_simulated` on R9. A fall we did not script would be marked for a person to review."
+      }
     }
   ]
 }

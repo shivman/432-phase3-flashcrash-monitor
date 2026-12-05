@@ -56,7 +56,7 @@
   ],
   "panels": [
     {
-      "id": 22,
+      "id": 23,
       "title": "Rejects (range)",
       "type": "stat",
       "datasource": {
@@ -104,7 +104,7 @@
       "options": {}
     },
     {
-      "id": 23,
+      "id": 24,
       "title": "Back-pressure drops (range)",
       "type": "stat",
       "datasource": {
@@ -152,7 +152,7 @@
       "options": {}
     },
     {
-      "id": 24,
+      "id": 25,
       "title": "Reconnects (range)",
       "type": "stat",
       "datasource": {
@@ -200,7 +200,7 @@
       "options": {}
     },
     {
-      "id": 25,
+      "id": 26,
       "title": "Reconnect replays dropped (range)",
       "type": "stat",
       "datasource": {
@@ -234,7 +234,7 @@
       "options": {}
     },
     {
-      "id": 26,
+      "id": 27,
       "title": "Seconds since last tick, by asset class",
       "type": "bargauge",
       "datasource": {
@@ -290,7 +290,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 28,
       "title": "Timestamp quality (range)",
       "type": "piechart",
       "datasource": {
@@ -340,7 +340,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 29,
       "title": "Rejects, drops and reconnects per minute",
       "type": "timeseries",
       "datasource": {

@@ -16,3 +16,9 @@ __pycache__/
 
 # local seed data
 seed/
+
+# video renders and recording leftovers (too large; not needed to run the project)
+docs/video/
+*.mp4
+*.webm
+*.wav

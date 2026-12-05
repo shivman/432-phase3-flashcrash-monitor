@@ -56,7 +56,7 @@
   ],
   "panels": [
     {
-      "id": 16,
+      "id": 17,
       "title": "Ticks/s now (ALL)",
       "type": "stat",
       "datasource": {
@@ -92,7 +92,7 @@
       "options": {}
     },
     {
-      "id": 17,
+      "id": 18,
       "title": "Peak ticks/s (range)",
       "type": "stat",
       "datasource": {
@@ -126,7 +126,7 @@
       "options": {}
     },
     {
-      "id": 18,
+      "id": 19,
       "title": "Ticks stored (range)",
       "type": "stat",
       "datasource": {
@@ -160,7 +160,7 @@
       "options": {}
     },
     {
-      "id": 19,
+      "id": 20,
       "title": "Back-pressure drops (range)",
       "type": "stat",
       "datasource": {
@@ -208,7 +208,7 @@
       "options": {}
     },
     {
-      "id": 20,
+      "id": 21,
       "title": "Ticks/s by asset class (stacked)",
       "type": "timeseries",
       "datasource": {
@@ -251,7 +251,7 @@
       "options": {}
     },
     {
-      "id": 21,
+      "id": 22,
       "title": "Ticks per minute by symbol (top 15, range)",
       "type": "barchart",
       "datasource": {

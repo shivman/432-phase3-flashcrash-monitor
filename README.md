@@ -24,9 +24,12 @@ Compose**. Optional Kubernetes manifests are in `k8s/`.
 | Black Swan + agents | [`docs/BLACK_SWAN_AND_AGENTS.md`](docs/BLACK_SWAN_AND_AGENTS.md) |
 | Late / missing data | [`docs/LATE_AND_MISSING_DATA.md`](docs/LATE_AND_MISSING_DATA.md) |
 | Week 10 talk script | [`WEEK10_DEMO_SCRIPT.md`](WEEK10_DEMO_SCRIPT.md) |
+| Class questions and answers | [`docs/CLASS_QA.md`](docs/CLASS_QA.md) |
 | Slides | [`docs/Group3_Week10_Demo_Talk.pptx`](docs/Group3_Week10_Demo_Talk.pptx) |
 | Database snapshot | [`database/flashcrash.dump`](database/README.md) |
 | Phase 3 notes | `docs/phase3/` |
+
+Video renders are not in this repo. The product video is https://youtu.be/lbuEdxQn2k4.
 
 ## Quick start (demo without an API key)
 
